@@ -60,8 +60,9 @@ ai-chat/
 │   │   └── tsconfig.lib.json
 │   ├── ai/                     # Local embeddings + OpenRouter chat
 │   │   ├── src/
-│   │   │   ├── embedding.service.ts
 │   │   │   ├── chat.service.ts
+│   │   │   ├── chat.types.ts
+│   │   │   ├── embedding.service.ts
 │   │   │   └── ai.module.ts
 │   │   └── tsconfig.lib.json
 │   ├── storage/                # R2 client (S3 SDK)
@@ -228,7 +229,7 @@ Commands:
 | 2 | Docker compose files + Drizzle config | ✅ Done |
 | 3 | `libs/database` — Drizzle schemas, module, migration | ✅ Done |
 | 4 | `libs/queue` — BullMQ module, job types | ✅ Done |
-| 5 | `libs/ai` — Local embeddings + OpenRouter chat | ⬜ Pending |
+| 5 | `libs/ai` — Local embeddings + OpenRouter chat | ✅ Done |
 | 6 | `libs/storage` — R2 client | ⬜ Pending |
 | 7 | `libs/common` — guards, decorators, DTOs | ⬜ Pending |
 | 8 | API: AuthModule — JWT + API keys | ⬜ Pending |
