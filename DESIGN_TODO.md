@@ -56,7 +56,7 @@ ai-chat/
 │   ├── queue/                  # BullMQ config + job types
 │   │   ├── src/
 │   │   │   ├── queue.module.ts
-│   │   │   └── job.types.ts
+│   │   │   └── queue.types.ts
 │   │   └── tsconfig.lib.json
 │   ├── ai/                     # Local embeddings + OpenRouter chat
 │   │   ├── src/
@@ -227,7 +227,7 @@ Commands:
 | 1 | Scaffold monorepo + libs | ✅ Done |
 | 2 | Docker compose files + Drizzle config | ✅ Done |
 | 3 | `libs/database` — Drizzle schemas, module, migration | ✅ Done |
-| 4 | `libs/queue` — BullMQ module, job types | ⬜ Pending |
+| 4 | `libs/queue` — BullMQ module, job types | ✅ Done |
 | 5 | `libs/ai` — Local embeddings + OpenRouter chat | ⬜ Pending |
 | 6 | `libs/storage` — R2 client | ⬜ Pending |
 | 7 | `libs/common` — guards, decorators, DTOs | ⬜ Pending |
