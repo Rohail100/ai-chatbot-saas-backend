@@ -13,12 +13,13 @@ Multi-tenant AI Chat Widget SaaS. Organizations embed a chat widget on their web
 | ORM | Drizzle |
 | Database | PostgreSQL 16 + pgvector |
 | Queue | BullMQ + Redis 7 |
+| Embeddings | all-MiniLM-L6-v2 (Q8) via `@huggingface/transformers` |
 | LLM Provider | OpenRouter.ai |
 | File Storage | Cloudflare R2 (S3-compatible) |
 | Auth | JWT (dashboard) + API Keys (widgets) |
 | Multi-tenancy | Shared DB + `organization_id` column |
 | Streaming | SSE (Server-Sent Events) |
-| Container | Docker Compose (base + dev/prod overrides) |
+| Container | Docker Compose (base + prod overrides) |
 
 ## Directory Structure
 
@@ -57,9 +58,10 @@ ai-chat/
 │   │   │   ├── queue.module.ts
 │   │   │   └── job.types.ts
 │   │   └── tsconfig.lib.json
-│   ├── ai/                     # OpenRouter client
+│   ├── ai/                     # Local embeddings + OpenRouter chat
 │   │   ├── src/
-│   │   │   ├── openrouter.client.ts
+│   │   │   ├── embedding.service.ts
+│   │   │   ├── chat.service.ts
 │   │   │   └── ai.module.ts
 │   │   └── tsconfig.lib.json
 │   ├── storage/                # R2 client (S3 SDK)
@@ -73,9 +75,8 @@ ai-chat/
 │       │   ├── decorators/
 │       │   └── dto/
 │       └── tsconfig.lib.json
-├── docker-compose.yml          # Base: postgres+pgvector, redis
-├── docker-compose.dev.yml      # Dev: source mounts, watch mode
-├── docker-compose.prod.yml     # Prod: built api + worker images
+├── docker-compose.yml              # Postgres+pgvector, redis
+├── docker-compose.prod.yml         # Prod: built api + worker images
 ├── nest-cli.json
 ├── package.json
 ├── tsconfig.json
@@ -150,7 +151,7 @@ ai-chat/
 | organization_id | uuid | FK → organizations |
 | project_id | uuid | FK → projects |
 | filename | text | original filename |
-| r2_key | text | key in R2 bucket |
+| storage_key | text | key in storage bucket |
 | mime_type | text | |
 | status | text | 'pending' \| 'processing' \| 'ready' \| 'failed' |
 | chunk_count | integer | |
@@ -163,7 +164,7 @@ ai-chat/
 | document_id | uuid | FK → documents |
 | organization_id | uuid | FK → organizations |
 | content | text | chunk text |
-| embedding | vector(1536) | pgvector |
+| embedding | vector(384) | pgvector, all-MiniLM-L6-v2 |
 | idx | integer | chunk index within doc |
 | created_at | timestamp | |
 
@@ -192,13 +193,13 @@ ai-chat/
 ```
 ┌──────────┐    ┌──────────┐    ┌───────────┐    ┌──────────┐    ┌───────────┐
 │ Upload   │───→│ BullMQ   │───→│ Worker:   │───→│ BullMQ   │───→│ Worker:   │
-│ Document │    │Ingest Q  │    │ Chunk doc │    │Embed Q   │    │ Embed →   │
-│ (API)    │    │          │    │           │    │          │    │ pgvector  │
-└──────────┘    └──────────┘    └───────────┘    └──────────┘    └───────────┘
+│ Document │    │Ingest Q  │    │ Chunk doc │    │Embed Q   │    │ @hf/transformers│
+│ (API)    │    │          │    │           │    │          │    │ all-MiniLM-L6-v2│
+└──────────┘    └──────────┘    └───────────┘    └──────────┘    └───→ pgvector ──┘
 
 ┌──────────┐    ┌──────────┐    ┌────────────────┐    ┌──────────┐    ┌─────────┐
 │ Chat msg │───→│ BullMQ   │───→│ Worker:        │───→│ OpenRouter│───→│ SSE     │
-│ (API)    │    │Retrieve Q│    │ embed query →  │    │ LLM      │    │ stream  │
+│ (API)    │    │Retrieve Q│    │ @hf/trans →    │    │ LLM      │    │ stream  │
 │          │    │          │    │ vector search  │    │ chat     │    │ to      │
 │          │    │          │    │ → build prompt │    │          │    │ widget  │
 └──────────┘    └──────────┘    └────────────────┘    └──────────┘    └─────────┘
@@ -207,13 +208,12 @@ ai-chat/
 ## Docker Compose Strategy
 
 | File | Purpose |
-|---|---|
-| `docker-compose.yml` | Base — shared infra (postgres:16-pgvector, redis:7) |
-| `docker-compose.dev.yml` | Dev — mounts source, `nest start --watch`, extra env |
+|---|---|---|
+| `docker-compose.yml` | Shared infra (postgres:16-pgvector, redis:7) |
 | `docker-compose.prod.yml` | Prod — built `api` and `worker` Docker images |
 
 Commands:
-- Dev: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up`
+- Dev: `docker compose up` (infra only, apps run via `npm run start:*:dev`)
 - Build: `docker compose -f docker-compose.prod.yml build`
 - Prod: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
 
@@ -225,10 +225,10 @@ Commands:
 |---|---|---|
 | 0 | DESIGN_TODO.md, .env.example, .gitignore | ✅ Done |
 | 1 | Scaffold monorepo + libs | ✅ Done |
-| 2 | Docker compose files + Drizzle config | ⬜ Pending |
-| 3 | `libs/database` — Drizzle schemas, module, migration | ⬜ Pending |
+| 2 | Docker compose files + Drizzle config | ✅ Done |
+| 3 | `libs/database` — Drizzle schemas, module, migration | ✅ Done |
 | 4 | `libs/queue` — BullMQ module, job types | ⬜ Pending |
-| 5 | `libs/ai` — OpenRouter client | ⬜ Pending |
+| 5 | `libs/ai` — Local embeddings + OpenRouter chat | ⬜ Pending |
 | 6 | `libs/storage` — R2 client | ⬜ Pending |
 | 7 | `libs/common` — guards, decorators, DTOs | ⬜ Pending |
 | 8 | API: AuthModule — JWT + API keys | ⬜ Pending |
@@ -246,7 +246,7 @@ Commands:
 ## Conventions
 - `organization_id` everywhere (never `tenant_id`)
 - Drizzle for all DB access
-- S3 SDK for R2 (Cloudflare R2 is S3-compatible)
+- S3 SDK for R2 (Cloudflare R2 is S3-compatible), generic `storage_key` column name
 - SSE for chat streaming
 - BullMQ for async jobs
-- OpenRouter for embeddings and chat completions
+- Local embeddings via `@huggingface/transformers` (all-MiniLM-L6-v2 Q8), OpenRouter for chat completions
