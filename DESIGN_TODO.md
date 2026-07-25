@@ -76,14 +76,11 @@ ai-chat/
 │   │   │   ├── config.module.ts
 │   │   │   └── index.ts
 │   │   └── tsconfig.lib.json
-│   ├── crypto/                 # bcrypt hashing (Phase 8)
-│   │   ├── src/
-│   │   │   ├── crypto.service.ts
-│   │   │   ├── crypto.module.ts
-│   │   │   └── index.ts
-│   │   └── tsconfig.lib.json
-│   └── common/                 # Shared guards, decorators, DTOs (Phase 8)
+│   └── common/                 # Shared: CryptoService, guards, decorators, DTOs
 │       ├── src/
+│       │   ├── index.ts
+│       │   ├── common.module.ts
+│       │   ├── crypto.service.ts
 │       │   ├── guards/
 │       │   ├── decorators/
 │       │   └── dto/
@@ -244,16 +241,11 @@ Commands:
 | 5 | `libs/ai` — Local embeddings + OpenRouter chat | ✅ Done |
 | 6 | `libs/storage` — R2 client | ✅ Done |
 | 7 | `libs/config` — @nestjs/config module, env validation | ✅ Done |
-| 8 | **Auth Phase** — `libs/crypto` + `libs/common` (guards/DTOs) + API AuthModule + API UsersModule | ⬜ Pending |
-| 9 | API: OrganizationsModule — org CRUD, membership | ⬜ Pending |
-| 10 | API: ProjectsModule — project CRUD under org | ⬜ Pending |
-| 11 | API: WidgetsModule | ⬜ Pending |
-| 12 | API: DocumentsModule | ⬜ Pending |
-| 13 | Worker: IngestionProcessor | ⬜ Pending |
-| 14 | Worker: EmbeddingProcessor | ⬜ Pending |
-| 15 | API: ChatModule (SSE) | ⬜ Pending |
-| 16 | Worker: RetrievalProcessor | ⬜ Pending |
-| 17 | E2E integration tests | ⬜ Pending |
+| 8 | **Auth Phase** — `libs/crypto` + `libs/common` (guards/DTOs) + API AuthModule + API UsersModule | ✅ Done |
+| 9 | **Org & Project CRUD** — API OrganizationsModule + API ProjectsModule | ⬜ Pending |
+| 10 | **Document Pipeline** — API DocumentsModule + Worker IngestionProcessor + Worker EmbeddingProcessor | ⬜ Pending |
+| 11 | **Chat Pipeline** — API WidgetsModule + API ChatModule (SSE) + Worker RetrievalProcessor | ⬜ Pending |
+| 12 | E2E integration tests | ⬜ Pending |
 
 ## Conventions
 - `organization_id` everywhere (never `tenant_id`)
