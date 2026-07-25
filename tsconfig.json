@@ -30,6 +30,8 @@
       "@app/ai/*": ["./libs/ai/src/*"],
       "@app/storage": ["./libs/storage/src"],
       "@app/storage/*": ["./libs/storage/src/*"],
+      "@app/config": ["./libs/config/src"],
+      "@app/config/*": ["./libs/config/src/*"],
       "@app/common": ["./libs/common/src"],
       "@app/common/*": ["./libs/common/src/*"]
     }

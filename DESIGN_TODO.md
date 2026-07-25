@@ -71,7 +71,18 @@ ai-chat/
 │   │   │   ├── storage.module.ts
 │   │   │   └── index.ts
 │   │   └── tsconfig.lib.json
-│   └── common/                 # Shared guards, decorators, DTOs
+│   ├── config/                 # @nestjs/config, env validation
+│   │   ├── src/
+│   │   │   ├── config.module.ts
+│   │   │   └── index.ts
+│   │   └── tsconfig.lib.json
+│   ├── crypto/                 # bcrypt hashing (Phase 8)
+│   │   ├── src/
+│   │   │   ├── crypto.service.ts
+│   │   │   ├── crypto.module.ts
+│   │   │   └── index.ts
+│   │   └── tsconfig.lib.json
+│   └── common/                 # Shared guards, decorators, DTOs (Phase 8)
 │       ├── src/
 │       │   ├── guards/
 │       │   ├── decorators/
@@ -232,18 +243,17 @@ Commands:
 | 4 | `libs/queue` — BullMQ module, job types | ✅ Done |
 | 5 | `libs/ai` — Local embeddings + OpenRouter chat | ✅ Done |
 | 6 | `libs/storage` — R2 client | ✅ Done |
-| 7 | `libs/common` — guards, decorators, DTOs | ⬜ Pending |
-| 8 | API: AuthModule — JWT + API keys | ⬜ Pending |
-| 9 | API: UsersModule — global user CRUD | ⬜ Pending |
-| 10 | API: OrganizationsModule — org CRUD, membership | ⬜ Pending |
-| 11 | API: ProjectsModule — project CRUD under org | ⬜ Pending |
-| 12 | API: WidgetsModule | ⬜ Pending |
-| 13 | API: DocumentsModule | ⬜ Pending |
-| 14 | Worker: IngestionProcessor | ⬜ Pending |
-| 15 | Worker: EmbeddingProcessor | ⬜ Pending |
-| 16 | API: ChatModule (SSE) | ⬜ Pending |
-| 17 | Worker: RetrievalProcessor | ⬜ Pending |
-| 18 | E2E integration tests | ⬜ Pending |
+| 7 | `libs/config` — @nestjs/config module, env validation | ✅ Done |
+| 8 | **Auth Phase** — `libs/crypto` + `libs/common` (guards/DTOs) + API AuthModule + API UsersModule | ⬜ Pending |
+| 9 | API: OrganizationsModule — org CRUD, membership | ⬜ Pending |
+| 10 | API: ProjectsModule — project CRUD under org | ⬜ Pending |
+| 11 | API: WidgetsModule | ⬜ Pending |
+| 12 | API: DocumentsModule | ⬜ Pending |
+| 13 | Worker: IngestionProcessor | ⬜ Pending |
+| 14 | Worker: EmbeddingProcessor | ⬜ Pending |
+| 15 | API: ChatModule (SSE) | ⬜ Pending |
+| 16 | Worker: RetrievalProcessor | ⬜ Pending |
+| 17 | E2E integration tests | ⬜ Pending |
 
 ## Conventions
 - `organization_id` everywhere (never `tenant_id`)

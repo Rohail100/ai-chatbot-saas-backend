@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   S3Client,
   PutObjectCommand,
@@ -12,17 +13,17 @@ export class StorageService {
   private readonly client: S3Client;
   private readonly bucketName: string;
 
-  constructor() {
+  constructor(config: ConfigService) {
     this.client = new S3Client({
-      endpoint: process.env.STORAGE_ENDPOINT,
-      region: process.env.STORAGE_REGION ?? 'auto',
+      endpoint: config.getOrThrow<string>('STORAGE_ENDPOINT'),
+      region: config.get<string>('STORAGE_REGION', 'auto'),
       credentials: {
-        accessKeyId: process.env.STORAGE_ACCESS_KEY_ID!,
-        secretAccessKey: process.env.STORAGE_SECRET_ACCESS_KEY!,
+        accessKeyId: config.getOrThrow<string>('STORAGE_ACCESS_KEY_ID'),
+        secretAccessKey: config.getOrThrow<string>('STORAGE_SECRET_ACCESS_KEY'),
       },
       forcePathStyle: true,
     });
-    this.bucketName = process.env.STORAGE_BUCKET_NAME!;
+    this.bucketName = config.getOrThrow<string>('STORAGE_BUCKET_NAME');
   }
 
   async upload(

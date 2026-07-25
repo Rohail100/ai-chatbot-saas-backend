@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { ChatMessage, ChatOptions } from './chat.types';
 
 @Injectable()
 export class ChatService {
-  private readonly baseUrl =
-    process.env.OPENROUTER_BASE_URL ?? 'https://openrouter.ai/api/v1';
-  private readonly apiKey = process.env.OPENROUTER_API_KEY ?? '';
-  private readonly model =
-    process.env.OPENROUTER_CHAT_MODEL ?? 'openai/gpt-oss-20b:free';
+  private readonly baseUrl: string;
+  private readonly apiKey: string;
+  private readonly model: string;
+
+  constructor(config: ConfigService) {
+    this.baseUrl = config.get<string>('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1');
+    this.apiKey = config.getOrThrow<string>('OPENROUTER_API_KEY');
+    this.model = config.get<string>('OPENROUTER_CHAT_MODEL', 'openai/gpt-oss-20b:free');
+  }
 
   async chat(
     messages: ChatMessage[],
