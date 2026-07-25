@@ -67,8 +67,9 @@ ai-chat/
 │   │   └── tsconfig.lib.json
 │   ├── storage/                # R2 client (S3 SDK)
 │   │   ├── src/
+│   │   │   ├── storage.service.ts
 │   │   │   ├── storage.module.ts
-│   │   │   └── storage.service.ts
+│   │   │   └── index.ts
 │   │   └── tsconfig.lib.json
 │   └── common/                 # Shared guards, decorators, DTOs
 │       ├── src/
@@ -230,7 +231,7 @@ Commands:
 | 3 | `libs/database` — Drizzle schemas, module, migration | ✅ Done |
 | 4 | `libs/queue` — BullMQ module, job types | ✅ Done |
 | 5 | `libs/ai` — Local embeddings + OpenRouter chat | ✅ Done |
-| 6 | `libs/storage` — R2 client | ⬜ Pending |
+| 6 | `libs/storage` — R2 client | ✅ Done |
 | 7 | `libs/common` — guards, decorators, DTOs | ⬜ Pending |
 | 8 | API: AuthModule — JWT + API keys | ⬜ Pending |
 | 9 | API: UsersModule — global user CRUD | ⬜ Pending |
