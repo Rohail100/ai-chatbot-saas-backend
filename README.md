@@ -1,98 +1,88 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# AI Chat Widget SaaS
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Multi-tenant SaaS where organizations embed a chat widget on their websites that answers questions based on their uploaded documents (RAG).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Built with NestJS monorepo, Drizzle ORM, PostgreSQL + pgvector, BullMQ, OpenRouter.ai, and Cloudflare R2.
 
-## Description
+## Tech Stack
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Layer | Choice |
+|---|---|
+| Runtime | Node.js 24, TypeScript 6.0 |
+| API | NestJS (Express) |
+| ORM | Drizzle |
+| Database | PostgreSQL 16 + pgvector |
+| Queue | BullMQ + Redis 7 |
+| Embeddings | all-MiniLM-L6-v2 (Q8) via `@huggingface/transformers` |
+| LLM Provider | OpenRouter.ai |
+| File Storage | Cloudflare R2 (S3-compatible) |
+| Auth | JWT (dashboard) + API Keys (widgets) |
 
-## Project setup
+## Prerequisites
+
+- Docker + Docker Compose (for Postgres+pgvector + Redis)
+- Node.js 24
+
+## Quick Start
 
 ```bash
-$ npm install
+npm install
+docker compose up -d            # start PG + Redis
+npm run start:api:dev           # API on :3000
+npm run start:worker:dev        # BullMQ worker
 ```
 
-## Compile and run the project
+## Commands
 
-```bash
-# development
-$ npm run start
+| Command | Description |
+|---|---|
+| `npm run build api` | Build API app |
+| `npm run build worker` | Build Worker app |
+| `npm run start:api:dev` | API watch mode |
+| `npm run start:worker:dev` | Worker watch mode |
+| `npm run test` | Unit tests |
+| `npm run test:e2e:api` | API e2e tests |
+| `npm run test:e2e:worker` | Worker e2e tests |
 
-# watch mode
-$ npm run start:dev
+## Project Structure
 
-# production mode
-$ npm run start:prod
+```
+apps/api/          — HTTP API (NestJS)
+apps/worker/       — BullMQ worker (NestJS, no HTTP)
+libs/database/     — Drizzle schemas + client (@app/database)
+libs/queue/        — BullMQ config + job types (@app/queue)
+libs/ai/           — OpenRouter client + local embeddings (@app/ai)
+libs/storage/      — R2 client (@app/storage)
+libs/common/       — Guards, decorators, DTOs (@app/common)
 ```
 
-## Run tests
+## API
 
-```bash
-# unit tests
-$ npm run test
+Postman collection at [`postman_collection.json`](./postman_collection.json) covering all endpoints.
 
-# e2e tests
-$ npm run test:e2e
+**Auth:** `POST /auth/register`, `POST /auth/login`, `POST /auth/api-keys`, `GET /auth/api-keys`, `DELETE /auth/api-keys/:id`
 
-# test coverage
-$ npm run test:cov
-```
+**Users:** `GET /users/me`, `PATCH /users/me`
 
-## Deployment
+**Organizations:** `GET/POST /organizations`, `GET/PATCH/DELETE /organizations/:id`, `GET/POST /organizations/:id/members`, `PATCH/DELETE /organizations/:id/members/:userId`
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+**Projects:** `GET/POST /organizations/:orgId/projects`, `GET/PATCH/DELETE /organizations/:orgId/projects/:id`
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Multi-Tenancy
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+Users ↔ Organizations (M:N via `organization_users`). Organizations have Projects. All scoped entities carry `organization_id` + `project_id`.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Conventions
 
-## Resources
+- All DB tables use `organization_id` for multi-tenancy (never `tenant_id`)
+- Drizzle for all DB access, TypeScript-native
+- Cloudflare R2 via S3 SDK (`@aws-sdk/client-s3`)
+- SSE for chat streaming
+- BullMQ for async RAG jobs
+- OpenRouter.ai for embeddings + chat
+- `@app/*` path aliases for all libraries
+- TypeScript 6.0, `moduleResolution: nodenext`
 
-Check out a few resources that may come in handy when working with NestJS:
+## Phase Flow
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Phases tracked in [`DESIGN_TODO.md`](./DESIGN_TODO.md). See the full design, schema, and progress there.

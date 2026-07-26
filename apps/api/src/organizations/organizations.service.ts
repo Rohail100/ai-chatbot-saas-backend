@@ -16,7 +16,7 @@ import type { UpdateOrganizationDto } from './dto/update-organization.dto';
 export class OrganizationsService {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
 
-  private async verifyMembership(orgId: string, userId: string) {
+  async verifyMembership(orgId: string, userId: string) {
     const membership = await this.db.query.organizationUsers.findFirst({
       where: and(
         eq(organizationUsers.organization_id, orgId),
@@ -27,7 +27,7 @@ export class OrganizationsService {
     return membership;
   }
 
-  private async verifyAdmin(orgId: string, userId: string) {
+  async verifyAdmin(orgId: string, userId: string) {
     const membership = await this.verifyMembership(orgId, userId);
     if (membership.role !== 'admin') throw new ForbiddenException('Admin access required');
     return membership;
