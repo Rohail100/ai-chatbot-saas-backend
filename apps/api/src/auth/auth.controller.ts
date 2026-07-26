@@ -7,8 +7,9 @@ import {
   Param,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
-import { JwtAuthGuard, Public, UuidParams, OrganizationScopedParams } from '@app/common';
+import { JwtAuthGuard, Public } from '@app/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -32,8 +33,8 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Get('api-keys')
-  listApiKeys(@Query() query: OrganizationScopedParams) {
-    return this.auth.listApiKeys(query.organizationId);
+  listApiKeys(@Query('organizationId', ParseUUIDPipe) organizationId: string) {
+    return this.auth.listApiKeys(organizationId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -44,7 +45,7 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Delete('api-keys/:id')
-  revokeApiKey(@Param() params: UuidParams) {
-    return this.auth.revokeApiKey(params.id);
+  revokeApiKey(@Param('id', ParseUUIDPipe) id: string) {
+    return this.auth.revokeApiKey(id);
   }
 }

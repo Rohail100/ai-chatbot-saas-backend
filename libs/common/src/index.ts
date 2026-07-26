@@ -6,5 +6,3 @@ export * from './decorators/public.decorator';
 export * from './decorators/current-user.decorator';
 export * from './decorators/current-org.decorator';
 export * from './dto/pagination.dto';
-export * from './dto/uuid-params.dto';
-export * from './dto/org-scoped-params.dto';

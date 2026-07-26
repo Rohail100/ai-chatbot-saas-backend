@@ -4,6 +4,7 @@ import { ConfigModule } from '@app/config';
 import { CommonModule } from '@app/common';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
+import { OrganizationsModule } from './organizations/organizations.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { UsersModule } from './users/users.module';
     CommonModule,
     AuthModule,
     UsersModule,
+    OrganizationsModule,
   ],
 })
 export class ApiModule {}
