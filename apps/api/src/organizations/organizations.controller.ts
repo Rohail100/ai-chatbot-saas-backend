@@ -46,7 +46,7 @@ export class OrganizationsController {
     @CurrentUser() user: { sub: string },
     @Body() dto: AddMemberDto,
   ) {
-    return this.orgs.addMember(id, user.sub, dto.userId, dto.role as 'admin' | 'member' ?? 'member');
+    return this.orgs.addMember(id, user.sub, dto.userId, dto.email, dto.role as 'admin' | 'member' ?? 'member');
   }
 
   @Get(':id/members')

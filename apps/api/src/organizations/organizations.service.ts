@@ -84,29 +84,37 @@ export class OrganizationsService {
     await this.db.delete(organizations).where(eq(organizations.id, orgId));
   }
 
-  async addMember(orgId: string, userId: string, targetUserId: string, role: 'admin' | 'member') {
+  async addMember(orgId: string, userId: string, targetUserId: string | undefined, email: string | undefined, role: 'admin' | 'member') {
     await this.verifyAdmin(orgId, userId);
 
-    const targetUser = await this.db.query.users.findFirst({
-      where: eq(users.id, targetUserId),
-    });
-    if (!targetUser) throw new NotFoundException('User not found');
+    if (!targetUserId && !email) {
+      throw new BadRequestException('Either userId or email is required');
+    }
+
+    let resolvedUserId = targetUserId;
+    if (email) {
+      const userByEmail = await this.db.query.users.findFirst({
+        where: eq(users.email, email),
+      });
+      if (!userByEmail) throw new NotFoundException('User not found with that email');
+      resolvedUserId = userByEmail.id;
+    }
 
     const existing = await this.db.query.organizationUsers.findFirst({
       where: and(
         eq(organizationUsers.organization_id, orgId),
-        eq(organizationUsers.user_id, targetUserId),
+        eq(organizationUsers.user_id, resolvedUserId!),
       ),
     });
     if (existing) throw new ConflictException('User is already a member');
 
     await this.db.insert(organizationUsers).values({
       organization_id: orgId,
-      user_id: targetUserId,
+      user_id: resolvedUserId!,
       role,
     });
 
-    return { organization_id: orgId, user_id: targetUserId, role };
+    return { organization_id: orgId, user_id: resolvedUserId, role };
   }
 
   async listMembers(orgId: string, userId: string) {
@@ -119,6 +127,7 @@ export class OrganizationsService {
 
   async updateMemberRole(orgId: string, userId: string, targetUserId: string, role: 'admin' | 'member') {
     await this.verifyAdmin(orgId, userId);
+    // Prevent demoting the last admin
     if (userId === targetUserId && role === 'member') {
       const admins = await this.db.query.organizationUsers.findMany({
         where: and(

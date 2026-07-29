@@ -1,8 +1,13 @@
-import { IsUUID, IsOptional, IsString, IsIn } from 'class-validator';
+import { IsUUID, IsOptional, IsString, IsIn, IsEmail } from 'class-validator';
 
 export class AddMemberDto {
+  @IsOptional()
   @IsUUID()
-  userId!: string;
+  userId?: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
 
   @IsOptional()
   @IsString()

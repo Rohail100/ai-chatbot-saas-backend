@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
-import { users } from '@app/database/schema';
+import { users, organizationUsers } from '@app/database/schema';
 import { CryptoService } from '@app/common';
 import type { UpdateUserDto } from './dto/update-user.dto';
 
@@ -23,7 +23,13 @@ export class UsersService {
       columns: { id: true, email: true, created_at: true },
     });
     if (!user) throw new NotFoundException('User not found');
-    return user;
+
+    const organizations = await this.db.query.organizationUsers.findMany({
+      where: eq(organizationUsers.user_id, userId),
+      with: { organization: { columns: { id: true, name: true, slug: true, config: true, created_at: true } } },
+    });
+
+    return { ...user, organizations };
   }
 
   async updateMe(userId: string, dto: UpdateUserDto) {
