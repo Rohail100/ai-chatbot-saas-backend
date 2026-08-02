@@ -11,9 +11,8 @@ export interface IngestionJobData {
 }
 
 export interface EmbeddingJobData {
-  chunkId: string;
+  documentId: string;
   organizationId: string;
-  content: string;
 }
 
 export interface RetrievalJobData {

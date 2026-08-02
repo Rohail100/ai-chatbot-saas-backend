@@ -243,7 +243,7 @@ Commands:
 | 7 | `libs/config` — @nestjs/config module, env validation | ✅ Done |
 | 8 | **Auth Phase** — `libs/crypto` + `libs/common` (guards/DTOs) + API AuthModule + API UsersModule | ✅ Done |
 | 9 | **Org & Project CRUD** — API OrganizationsModule + API ProjectsModule | ✅ Done |
-| 10 | **Document Pipeline** — API DocumentsModule + Worker IngestionProcessor + Worker EmbeddingProcessor | ⬜ Pending |
+| 10 | **Document Pipeline** — API DocumentsModule + Worker IngestionProcessor + Worker EmbeddingProcessor | ✅ Done |
 | 11 | **Chat Pipeline** — API WidgetsModule + API ChatModule (SSE) + Worker RetrievalProcessor | ⬜ Pending |
 | 12 | E2E integration tests | ⬜ Pending |
 

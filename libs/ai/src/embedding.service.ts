@@ -5,19 +5,27 @@ const MODEL = 'onnx-community/all-MiniLM-L6-v2-ONNX';
 @Injectable()
 export class EmbeddingService {
   private readonly logger = new Logger(EmbeddingService.name);
-  private extractor: any = null;
+  private extractorPromise: Promise<any> | null = null;
 
-  private async getExtractor(): Promise<any> {
-    if (!this.extractor) {
-      const { pipeline, env } = await import('@huggingface/transformers');
-      env.cacheDir = './.cache/huggingface';
-      this.logger.log(`Loading embedding model: ${MODEL}`);
-      this.extractor = await pipeline('feature-extraction', MODEL, {
-        dtype: 'q8',
+  private getExtractor(): Promise<any> {
+    if (!this.extractorPromise) {
+      this.extractorPromise = this.loadExtractor().catch(err => {
+        this.extractorPromise = null;
+        throw err;
       });
-      this.logger.log('Embedding model loaded');
     }
-    return this.extractor;
+    return this.extractorPromise;
+  }
+
+  private async loadExtractor(): Promise<any> {
+    const { pipeline, env } = await import('@huggingface/transformers');
+    env.cacheDir = './.cache/huggingface';
+    this.logger.log(`Loading embedding model: ${MODEL}`);
+    const extractor = await pipeline('feature-extraction', MODEL, {
+      dtype: 'fp16',
+    });
+    this.logger.log('Embedding model loaded');
+    return extractor;
   }
 
   async generateEmbedding(text: string): Promise<number[]> {
