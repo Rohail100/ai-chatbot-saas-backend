@@ -3,7 +3,7 @@ import { Logger, Inject } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
-import { documents, chunks } from '@app/database/schema';
+import { chunks } from '@app/database/schema';
 import { EmbeddingService } from '@app/ai';
 import { EMBEDDING_QUEUE, type EmbeddingJobData } from '@app/queue';
 
@@ -39,18 +39,9 @@ export class EmbeddingProcessor extends WorkerHost {
         this.logger.debug(`Document ${documentId}: batch ${Math.min(i + BATCH_SIZE, total)}/${total} done in ${Math.round(performance.now() - tb)}ms`);
       }
 
-      await this.db
-        .update(documents)
-        .set({ status: 'ready' })
-        .where(eq(documents.id, documentId));
-
       this.logger.log(`Document ${documentId}: ready in ${Math.round(performance.now() - t0)}ms`);
     } catch (error) {
       this.logger.error(`Document ${documentId}: failed after ${Math.round(performance.now() - t0)}ms`, error);
-      await this.db
-        .update(documents)
-        .set({ status: 'failed' })
-        .where(eq(documents.id, documentId));
       throw error;
     }
   }

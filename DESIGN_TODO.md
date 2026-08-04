@@ -244,8 +244,63 @@ Commands:
 | 8 | **Auth Phase** — `libs/crypto` + `libs/common` (guards/DTOs) + API AuthModule + API UsersModule | ✅ Done |
 | 9 | **Org & Project CRUD** — API OrganizationsModule + API ProjectsModule | ✅ Done |
 | 10 | **Document Pipeline** — API DocumentsModule + Worker IngestionProcessor + Worker EmbeddingProcessor | ✅ Done |
+| 10b | **Signed Uploads** — presigned PUT URLs + client-side `POST /documents/:id/complete` → API verifies upload + enqueues ingest (worker sets `processing`) | ✅ Done |
 | 11 | **Chat Pipeline** — API WidgetsModule + API ChatModule (SSE) + Worker RetrievalProcessor | ⬜ Pending |
 | 12 | E2E integration tests | ⬜ Pending |
+
+## Signed Uploads (10b)
+
+Replaces the API-proxy multipart upload as the primary client path:
+`POST /documents/signed-url` → presigned PUT URL → client uploads straight to R2 → client calls `POST /documents/:id/complete` → API verifies the object exists + enqueues BullMQ `ingest` (idempotently).
+
+(Original design used a Cloudflare Queue + `cf-workers/r2-events` webhook on R2 `PutObject` events; that real-time webhook path was dropped for now in favor of the client-called `/complete` endpoint, which works without any Cloudflare queue/event configuration.)
+
+### Client flow
+
+```text
+1. POST /organizations/:orgId/projects/:projectId/documents/signed-url
+   { "filename": "notes.txt", "mimeType": "text/plain", "size": 1234 }
+   → { documentId, uploadUrl, expiresAt }
+
+2. PUT <uploadUrl>   (Content-Type must match mimeType)
+   → 200
+
+3. POST /organizations/:orgId/projects/:projectId/documents/:id/complete
+   → verifies object exists, enqueues ingest (status stays pending)
+```
+
+### Status lifecycle
+| Status | Meaning |
+|---|---|
+| `pending` | row created via `signed-url` (or multipart `upload`) — uploaded/looked for, queued for ingest |
+| `processing` | ingestion worker has started running the job |
+| `ready` | all chunks embedded (embedding worker) |
+| `failed` | ingestion or embedding errored |
+
+Status is event-driven via BullMQ queue lifecycle events. The worker app runs `QueueEventsListener`s (see `apps/worker/src/document-status.listener.ts`) that apply writes to `documents`:
+- ingestion queue `active` → `processing` (job has started running)
+- ingestion queue `completed` → `chunk_count` (from the processor's `{ chunkCount }` return)
+- embedding queue `completed` → `ready`
+- `retries-exhausted` (either queue) → `failed`
+
+All status writes live in the listeners — the processors themselves never touch `documents.status`. `failed` uses the `retries-exhausted` event, which BullMQ emits only when `attemptsMade >= attempts` (no transient `failed` during retries). Note: `QueueEvents` is a live (non-durable) stream — events fired while the worker is down are missed.
+
+The `/complete` endpoint does **not** touch status.
+
+### Env vars
+| Var | Used by | Purpose |
+|---|---|---|
+| `STORAGE_UPLOAD_URL_TTL_SECONDS` | API | Presigned PUT URL TTL (default 900) |
+
+### Idempotency
+The client may retry `/complete`, and multiple calls can arrive concurrently.
+Two guards prevent double-ingestion:
+- **Status guard** — a single `findFirst` reads the doc; if `status !== 'pending'` the doc is already processing/ready/failed, so the call is a no-op (200).
+- **BullMQ `jobId`** — `ingestionQueue.add('ingest', data, { jobId: doc.id })`; BullMQ refuses to enqueue a second job with the same id, so racing `/complete` calls for the same doc only enqueue once.
+
+### Notes
+- `/complete` verifies the object exists **and** its size via `HeadObject`; an oversized upload (>10MB) is rejected with a 400, the R2 object is deleted, and the doc row is removed.
+- Bucket CORS must allow `PUT` + `Content-Type` from the dashboard origin (configure manually in the dashboard — not done here).
 
 ## Conventions
 - `organization_id` everywhere (never `tenant_id`)

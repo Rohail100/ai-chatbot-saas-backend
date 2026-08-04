@@ -6,6 +6,7 @@ import { AiModule } from '@app/ai';
 import { StorageModule } from '@app/storage';
 import { IngestionProcessor } from './ingestion.processor';
 import { EmbeddingProcessor } from './embedding.processor';
+import { IngestionStatusListener, EmbeddingStatusListener } from './document-status.listener';
 
 @Module({
   imports: [
@@ -15,6 +16,6 @@ import { EmbeddingProcessor } from './embedding.processor';
     AiModule,
     StorageModule,
   ],
-  providers: [IngestionProcessor, EmbeddingProcessor],
+  providers: [IngestionProcessor, EmbeddingProcessor, IngestionStatusListener, EmbeddingStatusListener],
 })
 export class WorkerModule {}

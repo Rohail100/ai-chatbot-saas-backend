@@ -1,7 +1,10 @@
-import { Controller, Get, Post, Delete, Param, Query, UseGuards, UseInterceptors, UploadedFile, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Query, UseGuards, UseInterceptors, UploadedFile, ParseUUIDPipe, Body } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard, CurrentUser, PaginationQueryDto } from '@app/common';
-import { DocumentsService, type UploadFile } from './documents.service';
+import { DocumentsService } from './documents.service';
+import { CreateSignedUploadDto } from './create-signed-upload.dto';
+import { UploadFileDto } from './upload-file.dto';
+import { UploadFileValidationPipe } from './upload-file-validation.pipe';
 
 @UseGuards(JwtAuthGuard)
 @Controller('organizations/:orgId/projects/:projectId/documents')
@@ -14,9 +17,19 @@ export class DocumentsController {
     @Param('orgId', ParseUUIDPipe) orgId: string,
     @Param('projectId', ParseUUIDPipe) projectId: string,
     @CurrentUser() user: { sub: string },
-    @UploadedFile() file: UploadFile,
+    @UploadedFile(new UploadFileValidationPipe()) file: UploadFileDto,
   ) {
     return this.docs.upload(orgId, projectId, user.sub, file);
+  }
+
+  @Post('signed-url')
+  createSignedUpload(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @CurrentUser() user: { sub: string },
+    @Body() dto: CreateSignedUploadDto,
+  ) {
+    return this.docs.createSignedUpload(orgId, projectId, user.sub, dto);
   }
 
   @Get()
@@ -27,6 +40,16 @@ export class DocumentsController {
     @Query() query: PaginationQueryDto,
   ) {
     return this.docs.list(orgId, projectId, user.sub, query.page ?? 1, query.limit ?? 20);
+  }
+
+  @Post(':id/complete')
+  complete(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.docs.confirmUpload(orgId, projectId, id, user.sub);
   }
 
   @Get(':id')

@@ -1,10 +1,9 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, Inject } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
-import { documents, chunks } from '@app/database/schema';
+import { chunks } from '@app/database/schema';
 import { StorageService } from '@app/storage';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -62,7 +61,7 @@ export class IngestionProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<IngestionJobData>): Promise<void> {
+  async process(job: Job<IngestionJobData>): Promise<{ chunkCount: number }> {
     const { documentId, organizationId, storageKey, mimeType } = job.data;
     this.logger.log(`Processing document ${documentId}`);
 
@@ -94,24 +93,17 @@ export class IngestionProcessor extends WorkerHost {
 
       await this.db.insert(chunks).values(chunkRows);
 
-      await this.db
-        .update(documents)
-        .set({ status: 'processing', chunk_count: chunkRows.length })
-        .where(eq(documents.id, documentId));
-
       await this.embeddingQueue.add(
         'embed',
         { documentId, organizationId } satisfies EmbeddingJobData,
-        { attempts: 3, backoff: { type: 'exponential', delay: 2000 } },
+        { attempts: 3, backoff: { type: 'exponential', delay: 2000 }, jobId: documentId },
       );
 
       this.logger.log(`Enqueued embedding job for document ${documentId} (${chunkRows.length} chunks)`);
+
+      return { chunkCount: chunkRows.length };
     } catch (error) {
       this.logger.error(`Failed to process document ${documentId}`, error);
-      await this.db
-        .update(documents)
-        .set({ status: 'failed' })
-        .where(eq(documents.id, documentId));
       throw error;
     }
   }

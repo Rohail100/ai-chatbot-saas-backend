@@ -1,30 +1,26 @@
-import { Injectable, Inject, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
-import { eq, and, count, sql } from 'drizzle-orm';
+import { eq, and, count } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
 import { documents } from '@app/database/schema';
 import { StorageService } from '@app/storage';
 import { INGESTION_QUEUE, type IngestionJobData } from '@app/queue';
 import { OrganizationsService } from '../organizations/organizations.service';
-
-const ALLOWED_MIME_TYPES = ['text/plain', 'text/markdown', 'application/pdf'] as const;
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
-
-export interface UploadFile {
-  originalname: string;
-  buffer: Buffer;
-  mimetype: string;
-  size: number;
-}
+import { MAX_FILE_SIZE, type CreateSignedUploadDto } from './create-signed-upload.dto';
+import { UploadFileDto } from './upload-file.dto';
 
 @Injectable()
 export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly storage: StorageService,
     private readonly orgs: OrganizationsService,
+    private readonly config: ConfigService,
     @InjectQueue(INGESTION_QUEUE) private readonly ingestionQueue: Queue,
   ) {}
 
@@ -32,18 +28,9 @@ export class DocumentsService {
     orgId: string,
     projectId: string,
     userId: string,
-    file: UploadFile,
+    file: UploadFileDto,
   ) {
     await this.orgs.verifyMembership(orgId, userId);
-
-    if (!ALLOWED_MIME_TYPES.includes(file.mimetype as any)) {
-      throw new BadRequestException(
-        `Unsupported file type: ${file.mimetype}. Allowed: ${ALLOWED_MIME_TYPES.join(', ')}`,
-      );
-    }
-    if (file.size > MAX_FILE_SIZE) {
-      throw new BadRequestException('File exceeds 10MB limit');
-    }
 
     const id = randomUUID();
     const storageKey = `orgs/${orgId}/projects/${projectId}/docs/${id}-${file.originalname}`;
@@ -69,9 +56,95 @@ export class DocumentsService {
       projectId,
       storageKey,
       mimeType: file.mimetype,
-    } satisfies IngestionJobData);
+    } satisfies IngestionJobData,
+      { jobId: doc.id },
+    );
 
     return doc;
+  }
+
+  async createSignedUpload(
+    orgId: string,
+    projectId: string,
+    userId: string,
+    dto: CreateSignedUploadDto,
+  ) {
+    await this.orgs.verifyMembership(orgId, userId);
+
+    const id = randomUUID();
+    const storageKey = `orgs/${orgId}/projects/${projectId}/docs/${id}-${dto.filename}`;
+
+    const [doc] = await this.db
+      .insert(documents)
+      .values({
+        id,
+        organization_id: orgId,
+        project_id: projectId,
+        filename: dto.filename,
+        storage_key: storageKey,
+        mime_type: dto.mimeType,
+        status: 'pending',
+      })
+      .returning();
+
+    const ttl = Number(this.config.get('STORAGE_UPLOAD_URL_TTL_SECONDS', '900'));
+    const uploadUrl = await this.storage.getPresignedUrl(storageKey, 'upload', {
+      mimeType: dto.mimeType,
+      expiresIn: ttl,
+    });
+
+    return {
+      documentId: doc.id,
+      uploadUrl,
+      expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+    };
+  }
+
+  async confirmUpload(
+    orgId: string,
+    projectId: string,
+    documentId: string,
+    userId: string,
+  ) {
+    await this.orgs.verifyMembership(orgId, userId);
+
+    const doc = await this.db.query.documents.findFirst({
+      where: and(
+        eq(documents.id, documentId),
+        eq(documents.organization_id, orgId),
+        eq(documents.project_id, projectId),
+      ),
+    });
+    if (!doc) throw new NotFoundException('Document not found');
+
+    if (doc.status !== 'pending') {
+      this.logger.log(`Document ${documentId} not pending (${doc.status}), skipping`);
+      return;
+    }
+
+    const size = await this.storage.objectSize(doc.storage_key);
+    if (size === null) {
+      throw new BadRequestException(
+        'Upload not found in storage; upload the file before completing',
+      );
+    }
+    if (size > MAX_FILE_SIZE) {
+      await this.storage.delete(doc.storage_key);
+      await this.db.delete(documents).where(eq(documents.id, documentId));
+      throw new BadRequestException('File exceeds 10MB limit');
+    }
+
+    await this.ingestionQueue.add(
+      'ingest',
+      {
+        documentId: doc.id,
+        organizationId: doc.organization_id,
+        projectId: doc.project_id,
+        storageKey: doc.storage_key,
+        mimeType: doc.mime_type,
+      } satisfies IngestionJobData,
+      { jobId: doc.id },
+    );
   }
 
   async list(orgId: string, projectId: string, userId: string, page: number, limit: number) {

@@ -693,6 +693,88 @@
           }
         },
         {
+          "name": "Get Signed Upload URL",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('document_id', json.documentId);",
+                  "pm.collectionVariables.set('upload_url', json.uploadUrl);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"notes.txt\",\n  \"mimeType\": \"text/plain\",\n  \"size\": 1234\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/documents/signed-url",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "documents", "signed-url"]
+            }
+          }
+        },
+        {
+          "name": "Upload to R2 (presigned PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": ""
+              }
+            },
+            "url": {
+              "raw": "{{upload_url}}"
+            }
+          },
+          "description": "PUT the file bytes directly to the presigned URL from 'Get Signed Upload URL'. Run 'Upload Document' (or the signed flow) first so the object key exists in the DB."
+        },
+        {
+          "name": "Complete Signed Upload",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/documents/{{document_id}}/complete",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "documents", "{{document_id}}", "complete"]
+            }
+          },
+          "description": "Call after the PUT to R2 succeeds. The API verifies the object exists and is within the 10MB limit (HeadObject), then enqueues ingestion (idempotent via status guard + BullMQ jobId). Oversized uploads are deleted and rejected with 400."
+        },
+        {
           "name": "List Documents",
           "request": {
             "auth": {
@@ -792,6 +874,10 @@
     },
     {
       "key": "document_id",
+      "value": ""
+    },
+    {
+      "key": "upload_url",
       "value": ""
     }
   ]
