@@ -841,6 +841,290 @@
           }
         }
       ]
+    },
+    {
+      "name": "Project Widget",
+      "item": [
+        {
+          "name": "Update Project Widget",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"widget\": {\n    \"title\": \"AI Assistant\",\n    \"position\": \"bottom-right\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}"]
+            }
+          },
+          "description": "Update project widget config (appearance/embedding)."
+        }
+      ]
+    },
+    {
+      "name": "Chat & Conversations",
+      "item": [
+        {
+          "name": "Create Conversation (Dashboard)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('conversation_id', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"demo-session\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/conversations",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "conversations"]
+            }
+          }
+        },
+        {
+          "name": "List Conversations (Dashboard)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/conversations",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "conversations"]
+            }
+          }
+        },
+        {
+          "name": "Get Conversation (Dashboard)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/conversations/{{conversation_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "conversations", "{{conversation_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Messages (Dashboard)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/conversations/{{conversation_id}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "conversations", "{{conversation_id}}", "messages"]
+            }
+          }
+        },
+        {
+          "name": "Send Message (Dashboard SSE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"What is this project about?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/conversations/{{conversation_id}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "conversations", "{{conversation_id}}", "messages"]
+            },
+            "description": "Streams SSE events (sources → token → done). Requires an uploaded 'ready' document in the project."
+          }
+        },
+        {
+          "name": "Delete Conversation (Dashboard)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/conversations/{{conversation_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "conversations", "{{conversation_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Create Conversation (Widget, API key)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('widget_conversation_id', json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"browser-session-abc\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chat/conversations",
+              "host": ["{{base_url}}"],
+              "path": ["chat", "conversations"]
+            },
+            "description": "Widget face: find-or-create a conversation for the API key's project. Key must be project-scoped."
+          }
+        },
+        {
+          "name": "Send Message (Widget SSE, API key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Summarize the uploaded document.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chat/conversations/{{widget_conversation_id}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["chat", "conversations", "{{widget_conversation_id}}", "messages"]
+            },
+            "description": "Widget face SSE stream."
+          }
+        },
+        {
+          "name": "Get Messages (Widget, API key)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{api_key}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chat/conversations/{{widget_conversation_id}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["chat", "conversations", "{{widget_conversation_id}}", "messages"]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -878,6 +1162,14 @@
     },
     {
       "key": "upload_url",
+      "value": ""
+    },
+    {
+      "key": "conversation_id",
+      "value": ""
+    },
+    {
+      "key": "widget_conversation_id",
       "value": ""
     }
   ]

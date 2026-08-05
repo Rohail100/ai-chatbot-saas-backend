@@ -22,3 +22,13 @@ export interface RetrievalJobData {
   organizationId: string;
   projectId: string;
 }
+
+export interface RetrievalSource {
+  content: string;
+  filename: string;
+}
+
+export interface RetrievalResult {
+  context: string;
+  sources: RetrievalSource[];
+}

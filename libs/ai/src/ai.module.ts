@@ -1,10 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 import { EmbeddingService } from './embedding.service';
-import { ChatService } from './chat.service';
+import { LlmService } from './llm.service';
 
 @Global()
 @Module({
-  providers: [EmbeddingService, ChatService],
-  exports: [EmbeddingService, ChatService],
+  providers: [EmbeddingService, LlmService],
+  exports: [EmbeddingService, LlmService],
 })
 export class AiModule {}

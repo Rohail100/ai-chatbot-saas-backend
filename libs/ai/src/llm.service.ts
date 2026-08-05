@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { ChatMessage, ChatOptions } from './chat.types';
+import type { ChatMessage, ChatOptions, ChatCompletionChunk } from './chat.types';
 
 @Injectable()
-export class ChatService {
+export class LlmService {
   private readonly baseUrl: string;
   private readonly apiKey: string;
   private readonly model: string;
@@ -69,5 +69,45 @@ export class ChatService {
       throw new Error(`OpenRouter API error ${res.status}: ${body}`);
     }
     return res.body!;
+  }
+
+  async streamDeltas(
+    messages: ChatMessage[],
+    options?: ChatOptions,
+  ): Promise<AsyncGenerator<string>> {
+    const stream = await this.chatStream(messages, options);
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+
+    return this.yieldDeltas(reader, decoder);
+  }
+
+  private async *yieldDeltas(
+    reader: ReadableStreamDefaultReader<Uint8Array>,
+    decoder: TextDecoder,
+  ): AsyncGenerator<string> {
+    let buffer = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if (payload === '[DONE]') return;
+        if (!payload) continue;
+        try {
+          const chunk = JSON.parse(payload) as ChatCompletionChunk;
+          const delta = chunk.choices?.[0]?.delta?.content;
+          if (delta) yield delta;
+        } catch {
+          continue;
+        }
+      }
+    }
   }
 }

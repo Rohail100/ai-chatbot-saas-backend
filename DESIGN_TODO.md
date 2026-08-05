@@ -33,10 +33,9 @@ ai-chat/
 │   │   │   ├── auth/           # JWT + API key auth
 │   │   │   ├── users/          # User CRUD (global)
 │   │   │   ├── organizations/  # Org CRUD, membership
-│   │   │   ├── projects/       # Project CRUD under org
+│   │   │   ├── projects/       # Project CRUD under org (incl. widget config)
 │   │   │   ├── documents/      # Upload to R2, list, delete
-│   │   │   ├── chat/           # SSE endpoint, conversation mgmt
-│   │   │   └── widgets/        # Widget config & embed snippet
+│   │   │   └── chat/           # SSE endpoint, conversation mgmt
 │   │   └── test/
 │   └── worker/                 # BullMQ worker (NestJS)
 │       ├── src/
@@ -104,7 +103,6 @@ ai-chat/
 | id | uuid | PK, default gen_random_uuid() |
 | name | text | |
 | slug | text | UNIQUE |
-| config | jsonb | billing, branding etc |
 | created_at | timestamp | default now() |
 
 ### users
@@ -130,7 +128,7 @@ ai-chat/
 | organization_id | uuid | FK → organizations |
 | name | text | |
 | slug | text | |
-| config | jsonb | project-level settings |
+| widget | jsonb | presentation config (free-form object) |
 | created_at | timestamp | |
 | UNIQUE | (organization_id, slug) | slug unique per org |
 
@@ -142,16 +140,6 @@ ai-chat/
 | project_id | uuid | FK → projects (nullable — org-wide if null) |
 | key_hash | text | sha256 of raw key |
 | label | text | human-readable name |
-| created_at | timestamp | |
-
-### widgets
-| Column | Type | Notes |
-|---|---|---|
-| id | uuid | PK |
-| organization_id | uuid | FK → organizations |
-| project_id | uuid | FK → projects |
-| config | jsonb | colors, position, title, avatar |
-| is_active | boolean | |
 | created_at | timestamp | |
 
 ### documents
@@ -184,7 +172,6 @@ ai-chat/
 | id | uuid | PK |
 | organization_id | uuid | FK → organizations |
 | project_id | uuid | FK → projects |
-| widget_id | uuid | FK → widgets |
 | session_id | text | browser session |
 | created_at | timestamp | |
 
@@ -245,8 +232,48 @@ Commands:
 | 9 | **Org & Project CRUD** — API OrganizationsModule + API ProjectsModule | ✅ Done |
 | 10 | **Document Pipeline** — API DocumentsModule + Worker IngestionProcessor + Worker EmbeddingProcessor | ✅ Done |
 | 10b | **Signed Uploads** — presigned PUT URLs + client-side `POST /documents/:id/complete` → API verifies upload + enqueues ingest (worker sets `processing`) | ✅ Done |
-| 11 | **Chat Pipeline** — API WidgetsModule + API ChatModule (SSE) + Worker RetrievalProcessor | ⬜ Pending |
+| 11 | **Chat & Conversations** — project-scoped conversations (widget + dashboard faces), project widget property (appearance/embedding config), worker RetrievalProcessor (per-project pgvector search), SSE streaming | ✅ Done |
+| 11b | **Streaming bridge** — move LLM streaming into the worker, pipe tokens to API via Redis pub/sub (phase 11 uses API-direct streaming; see below) | ⬜ Pending |
 | 12 | E2E integration tests | ⬜ Pending |
+
+## Chat & Conversations (11)
+
+Chat is **project-scoped**: documents are ingested per project, so retrieval searches only that project's ready documents. Conversations belong to a project (`conversations.project_id`). Widget presentation config is a **single property on the project** (`projects.widget` jsonb, free-form object) — no separate widgets table.
+
+### Conversations schema
+`conversations.widget_id` was dropped in migration `0002` (along with the `widgets` table). Conversations no longer track widget origin.
+
+### Endpoints
+**Widget face (API key auth, `X-API-Key` header)** — resolves org/project from the key; a project-scoped key is required:
+- `POST /chat/conversations` `{ sessionId }` → find-or-create conversation for the key's project
+- `GET /chat/conversations/:id/messages` → history
+- `POST /chat/conversations/:id/messages` `{ content }` → SSE stream
+
+**Dashboard face (JWT auth)**: `organizations/:orgId/projects/:projectId/conversations`
+- `POST /` `{ sessionId? }` create · `GET /` list (paged, with message counts) · `GET /:id` detail + messages · `POST /:id/messages` SSE · `DELETE /:id` (admin)
+
+**Project widget (appearance config, JWT)**:
+- `PATCH /organizations/:orgId/projects/:id` with `{ widget }` — update widget config (free-form object)
+- Public widget config + embed snippet endpoints deferred to a later phase
+
+### Streaming (current — Option B)
+The worker performs **retrieval only**: it embeds the query (`@huggingface/transformers`), runs a pgvector similarity search over `chunks ⋈ documents` filtered to the project's `ready` documents, and returns `{ context, sources }` as the job return value. The API awaits `job.waitUntilFinished(...)`, loads recent message history, builds the prompt (system + context + history), then calls OpenRouter `chatStream` directly and relays `token`/`sources`/`done`/`error` events over SSE (`text/event-stream`).
+
+**Phase 11b (future):** move the LLM call into the worker and pipe tokens back to the API over a Redis pub/sub channel (`chat:stream:<messageId>`), so the API process never holds the OpenRouter stream. This matches the original RAG diagram; the current setup keeps it simpler at the cost of the API making the streaming call.
+
+### SSE event framing
+Each event is written as `event: <sources|token|done|error>\n` + `data: {json}\n\n`. `sources` fires before tokens (retrieved chunks); `done` carries `{ messageId, conversationId }` after the assistant row is persisted.
+
+### Status lifecycle
+`conversations`/`messages` have no status column — a message stream's terminal state is `done` (row persisted with content + sources) or `error` (row left with empty content).
+
+### Env vars
+| Var | Used by | Purpose |
+|---|---|---|
+| `RETRIEVAL_TOP_K` | Worker | Number of chunks to retrieve (default 5) |
+| `CHAT_HISTORY_MESSAGES` | API | Recent messages included in the LLM prompt (default 10) |
+
+## Conventions
 
 ## Signed Uploads (10b)
 
