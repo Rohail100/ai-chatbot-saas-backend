@@ -7,7 +7,12 @@ import { chunks } from '@app/database/schema';
 import { StorageService } from '@app/storage';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { INGESTION_QUEUE, EMBEDDING_QUEUE, type IngestionJobData, type EmbeddingJobData } from '@app/queue';
+import {
+  INGESTION_QUEUE,
+  EMBEDDING_QUEUE,
+  type IngestionJobData,
+  type EmbeddingJobData,
+} from '@app/queue';
 import { PDFParse } from 'pdf-parse';
 
 function chunkText(text: string): string[] {
@@ -46,7 +51,7 @@ function chunkText(text: string): string[] {
     }
   }
 
-  return result.filter(c => c.trim().length > 0);
+  return result.filter((c) => c.trim().length > 0);
 }
 
 @Processor(INGESTION_QUEUE)
@@ -69,7 +74,9 @@ export class IngestionProcessor extends WorkerHost {
       let t0 = performance.now();
       const data = await this.storage.download(storageKey);
       const raw = Buffer.from(data);
-      this.logger.log(`Document ${documentId}: downloaded in ${Math.round(performance.now() - t0)}ms`);
+      this.logger.log(
+        `Document ${documentId}: downloaded in ${Math.round(performance.now() - t0)}ms`,
+      );
 
       t0 = performance.now();
       let text: string;
@@ -79,7 +86,9 @@ export class IngestionProcessor extends WorkerHost {
       } else {
         text = raw.toString('utf-8');
       }
-      this.logger.log(`Document ${documentId}: parsed in ${Math.round(performance.now() - t0)}ms`);
+      this.logger.log(
+        `Document ${documentId}: parsed in ${Math.round(performance.now() - t0)}ms`,
+      );
 
       const textChunks = chunkText(text);
 
@@ -96,10 +105,16 @@ export class IngestionProcessor extends WorkerHost {
       await this.embeddingQueue.add(
         'embed',
         { documentId, organizationId } satisfies EmbeddingJobData,
-        { attempts: 3, backoff: { type: 'exponential', delay: 2000 }, jobId: documentId },
+        {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+          jobId: documentId,
+        },
       );
 
-      this.logger.log(`Enqueued embedding job for document ${documentId} (${chunkRows.length} chunks)`);
+      this.logger.log(
+        `Enqueued embedding job for document ${documentId} (${chunkRows.length} chunks)`,
+      );
 
       return { chunkCount: chunkRows.length };
     } catch (error) {

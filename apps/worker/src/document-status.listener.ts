@@ -1,5 +1,9 @@
 import { Inject } from '@nestjs/common';
-import { QueueEventsHost, QueueEventsListener, OnQueueEvent } from '@nestjs/bullmq';
+import {
+  QueueEventsHost,
+  QueueEventsListener,
+  OnQueueEvent,
+} from '@nestjs/bullmq';
 import { eq } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
 import { documents } from '@app/database/schema';
@@ -20,7 +24,10 @@ export class IngestionStatusListener extends QueueEventsHost {
   }
 
   @OnQueueEvent('completed')
-  async onCompleted(job: { jobId: string; returnvalue?: { chunkCount?: number } }) {
+  async onCompleted(job: {
+    jobId: string;
+    returnvalue?: { chunkCount?: number };
+  }) {
     const chunkCount = job.returnvalue?.chunkCount;
     if (chunkCount == null) return;
     await this.db

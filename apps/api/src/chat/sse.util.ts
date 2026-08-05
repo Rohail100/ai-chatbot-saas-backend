@@ -16,7 +16,10 @@ export function writeSse(res: Response, event: string, data: unknown) {
   res.write(`data: ${JSON.stringify(data)}\n\n`);
 }
 
-export async function relaySse(res: Response, events: AsyncGenerator<SseEvent>) {
+export async function relaySse(
+  res: Response,
+  events: AsyncGenerator<SseEvent>,
+) {
   let closed = false;
   res.on('close', () => {
     closed = true;

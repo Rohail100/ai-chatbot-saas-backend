@@ -7,16 +7,19 @@ import { StorageModule } from '@app/storage';
 import { IngestionProcessor } from './ingestion.processor';
 import { EmbeddingProcessor } from './embedding.processor';
 import { RetrievalProcessor } from './retrieval.processor';
-import { IngestionStatusListener, EmbeddingStatusListener } from './document-status.listener';
+import {
+  IngestionStatusListener,
+  EmbeddingStatusListener,
+} from './document-status.listener';
 
 @Module({
-  imports: [
-    ConfigModule,
-    DatabaseModule,
-    QueueModule,
-    AiModule,
-    StorageModule,
+  imports: [ConfigModule, DatabaseModule, QueueModule, AiModule, StorageModule],
+  providers: [
+    IngestionProcessor,
+    EmbeddingProcessor,
+    RetrievalProcessor,
+    IngestionStatusListener,
+    EmbeddingStatusListener,
   ],
-  providers: [IngestionProcessor, EmbeddingProcessor, RetrievalProcessor, IngestionStatusListener, EmbeddingStatusListener],
 })
 export class WorkerModule {}

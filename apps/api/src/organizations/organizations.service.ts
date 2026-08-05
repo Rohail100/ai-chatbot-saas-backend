@@ -29,7 +29,8 @@ export class OrganizationsService {
 
   async verifyAdmin(orgId: string, userId: string) {
     const membership = await this.verifyMembership(orgId, userId);
-    if (membership.role !== 'admin') throw new ForbiddenException('Admin access required');
+    if (membership.role !== 'admin')
+      throw new ForbiddenException('Admin access required');
     return membership;
   }
 
@@ -50,7 +51,11 @@ export class OrganizationsService {
   async list(userId: string) {
     return this.db.query.organizationUsers.findMany({
       where: eq(organizationUsers.user_id, userId),
-      with: { organization: { columns: { id: true, name: true, slug: true, created_at: true } } },
+      with: {
+        organization: {
+          columns: { id: true, name: true, slug: true, created_at: true },
+        },
+      },
     });
   }
 
@@ -83,7 +88,13 @@ export class OrganizationsService {
     await this.db.delete(organizations).where(eq(organizations.id, orgId));
   }
 
-  async addMember(orgId: string, userId: string, targetUserId: string | undefined, email: string | undefined, role: 'admin' | 'member') {
+  async addMember(
+    orgId: string,
+    userId: string,
+    targetUserId: string | undefined,
+    email: string | undefined,
+    role: 'admin' | 'member',
+  ) {
     await this.verifyAdmin(orgId, userId);
 
     if (!targetUserId && !email) {
@@ -95,7 +106,8 @@ export class OrganizationsService {
       const userByEmail = await this.db.query.users.findFirst({
         where: eq(users.email, email),
       });
-      if (!userByEmail) throw new NotFoundException('User not found with that email');
+      if (!userByEmail)
+        throw new NotFoundException('User not found with that email');
       resolvedUserId = userByEmail.id;
     }
 
@@ -124,7 +136,12 @@ export class OrganizationsService {
     });
   }
 
-  async updateMemberRole(orgId: string, userId: string, targetUserId: string, role: 'admin' | 'member') {
+  async updateMemberRole(
+    orgId: string,
+    userId: string,
+    targetUserId: string,
+    role: 'admin' | 'member',
+  ) {
     await this.verifyAdmin(orgId, userId);
     // Prevent demoting the last admin
     if (userId === targetUserId && role === 'member') {

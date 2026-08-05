@@ -6,7 +6,6 @@ import {
   Body,
   Param,
   Query,
-  Req,
   Res,
   UseGuards,
   ParseUUIDPipe,
@@ -15,7 +14,10 @@ import type { Response } from 'express';
 import { JwtAuthGuard, CurrentUser, PaginationQueryDto } from '@app/common';
 import { ChatService } from '../chat/chat.service';
 import { OrganizationsService } from '../organizations/organizations.service';
-import { CreateConversationDto, SendMessageDto } from '../chat/dto/chat-request.dto';
+import {
+  CreateConversationDto,
+  SendMessageDto,
+} from '../chat/dto/chat-request.dto';
 import { initSse, relaySse } from '../chat/sse.util';
 
 @UseGuards(JwtAuthGuard)
@@ -81,7 +83,10 @@ export class ConversationsController {
   ) {
     await this.orgs.verifyMembership(orgId, user.sub);
     initSse(res);
-    await relaySse(res, this.chat.streamMessage(orgId, projectId, id, dto.content));
+    await relaySse(
+      res,
+      this.chat.streamMessage(orgId, projectId, id, dto.content),
+    );
   }
 
   @Delete(':id')

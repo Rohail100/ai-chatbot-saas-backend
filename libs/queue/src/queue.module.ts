@@ -1,7 +1,11 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
-import { INGESTION_QUEUE, EMBEDDING_QUEUE, RETRIEVAL_QUEUE } from './queue.types';
+import {
+  INGESTION_QUEUE,
+  EMBEDDING_QUEUE,
+  RETRIEVAL_QUEUE,
+} from './queue.types';
 
 @Global()
 @Module({

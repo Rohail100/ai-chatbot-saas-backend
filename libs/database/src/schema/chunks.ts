@@ -5,10 +5,16 @@ import { organizations } from './organizations';
 
 export const chunks = pgTable('chunks', {
   id: uuid('id').defaultRandom().primaryKey(),
-  document_id: uuid('document_id').notNull().references(() => documents.id, { onDelete: 'cascade' }),
-  organization_id: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  document_id: uuid('document_id')
+    .notNull()
+    .references(() => documents.id, { onDelete: 'cascade' }),
+  organization_id: uuid('organization_id')
+    .notNull()
+    .references(() => organizations.id, { onDelete: 'cascade' }),
   content: text('content').notNull(),
   embedding: vector('embedding', { dimensions: 384 }),
   idx: integer('idx').notNull(),
-  created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  created_at: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });

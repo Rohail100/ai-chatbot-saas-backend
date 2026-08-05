@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  Inject,
-  NotFoundException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue, QueueEvents } from 'bullmq';
@@ -13,7 +7,12 @@ import { eq, and, count, asc, desc, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
 import { conversations, messages } from '@app/database/schema';
 import { LlmService as AiLlmService } from '@app/ai';
-import { RETRIEVAL_QUEUE, type RetrievalJobData, type RetrievalResult, type RetrievalSource } from '@app/queue';
+import {
+  RETRIEVAL_QUEUE,
+  type RetrievalJobData,
+  type RetrievalResult,
+  type RetrievalSource,
+} from '@app/queue';
 
 export type SseEvent =
   | { event: 'sources'; data: RetrievalSource[] }
@@ -94,7 +93,11 @@ export class ChatService {
   }
 
   async get(orgId: string, projectId: string, conversationId: string) {
-    const conversation = await this.requireConversation(orgId, projectId, conversationId);
+    const conversation = await this.requireConversation(
+      orgId,
+      projectId,
+      conversationId,
+    );
     const msgs = await this.db.query.messages.findMany({
       where: eq(messages.conversation_id, conversationId),
       orderBy: [asc(messages.created_at), asc(messages.id)],
@@ -112,7 +115,9 @@ export class ChatService {
 
   async remove(orgId: string, projectId: string, conversationId: string) {
     await this.requireConversation(orgId, projectId, conversationId);
-    await this.db.delete(conversations).where(eq(conversations.id, conversationId));
+    await this.db
+      .delete(conversations)
+      .where(eq(conversations.id, conversationId));
   }
 
   async *streamMessage(
@@ -131,7 +136,11 @@ export class ChatService {
 
     const [assistant] = await this.db
       .insert(messages)
-      .values({ conversation_id: conversationId, role: 'assistant', content: '' })
+      .values({
+        conversation_id: conversationId,
+        role: 'assistant',
+        content: '',
+      })
       .returning();
 
     let retrieval: RetrievalResult;
@@ -147,9 +156,15 @@ export class ChatService {
         } satisfies RetrievalJobData,
         { attempts: 3, backoff: { type: 'exponential', delay: 2000 } },
       );
-      retrieval = await job.waitUntilFinished(this.retrievalEvents, 60_000);
+      retrieval = (await job.waitUntilFinished(
+        this.retrievalEvents,
+        60_000,
+      )) as RetrievalResult;
     } catch (error) {
-      this.logger.error(`Retrieval failed for conversation ${conversationId}`, error);
+      this.logger.error(
+        `Retrieval failed for conversation ${conversationId}`,
+        error,
+      );
       yield { event: 'error', data: { message: 'Could not retrieve context' } };
       return;
     }
@@ -157,11 +172,12 @@ export class ChatService {
     yield { event: 'sources', data: retrieval.sources };
 
     const history = await this.loadHistory(conversationId, assistant.id);
-    const prompt: { role: 'user' | 'assistant' | 'system'; content: string }[] = [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'system', content: `Context:\n${retrieval.context}` },
-      ...history,
-    ];
+    const prompt: { role: 'user' | 'assistant' | 'system'; content: string }[] =
+      [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'system', content: `Context:\n${retrieval.context}` },
+        ...history,
+      ];
 
     let full = '';
     try {
@@ -170,14 +186,23 @@ export class ChatService {
         yield { event: 'token', data: { content: delta } };
       }
     } catch (error) {
-      this.logger.error(`Generation failed for conversation ${conversationId}`, error);
-      yield { event: 'error', data: { message: 'Could not generate an answer' } };
+      this.logger.error(
+        `Generation failed for conversation ${conversationId}`,
+        error,
+      );
+      yield {
+        event: 'error',
+        data: { message: 'Could not generate an answer' },
+      };
       return;
     }
 
     await this.db
       .update(messages)
-      .set({ content: full, sources: retrieval.sources as unknown as Record<string, unknown>[] })
+      .set({
+        content: full,
+        sources: retrieval.sources as unknown as Record<string, unknown>[],
+      })
       .where(eq(messages.id, assistant.id));
 
     yield { event: 'done', data: { messageId: assistant.id, conversationId } };
@@ -194,12 +219,19 @@ export class ChatService {
       limit,
     });
     return rows
-      .filter(m => m.id !== assistantId && m.content.length > 0)
+      .filter((m) => m.id !== assistantId && m.content.length > 0)
       .reverse()
-      .map(m => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+      .map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
   }
 
-  private async requireConversation(orgId: string, projectId: string, conversationId: string) {
+  private async requireConversation(
+    orgId: string,
+    projectId: string,
+    conversationId: string,
+  ) {
     const conversation = await this.db.query.conversations.findFirst({
       where: and(
         eq(conversations.id, conversationId),

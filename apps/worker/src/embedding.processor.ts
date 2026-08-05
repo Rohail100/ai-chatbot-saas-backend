@@ -36,18 +36,27 @@ export class EmbeddingProcessor extends WorkerHost {
       for (let i = 0; i < total; i += BATCH_SIZE) {
         const tb = performance.now();
         await this.embedBatch(rows.slice(i, i + BATCH_SIZE));
-        this.logger.debug(`Document ${documentId}: batch ${Math.min(i + BATCH_SIZE, total)}/${total} done in ${Math.round(performance.now() - tb)}ms`);
+        this.logger.debug(
+          `Document ${documentId}: batch ${Math.min(i + BATCH_SIZE, total)}/${total} done in ${Math.round(performance.now() - tb)}ms`,
+        );
       }
 
-      this.logger.log(`Document ${documentId}: ready in ${Math.round(performance.now() - t0)}ms`);
+      this.logger.log(
+        `Document ${documentId}: ready in ${Math.round(performance.now() - t0)}ms`,
+      );
     } catch (error) {
-      this.logger.error(`Document ${documentId}: failed after ${Math.round(performance.now() - t0)}ms`, error);
+      this.logger.error(
+        `Document ${documentId}: failed after ${Math.round(performance.now() - t0)}ms`,
+        error,
+      );
       throw error;
     }
   }
 
-  private async embedBatch(batch: Array<{ id: string; content: string }>): Promise<void> {
-    const texts = batch.map(r => r.content);
+  private async embedBatch(
+    batch: Array<{ id: string; content: string }>,
+  ): Promise<void> {
+    const texts = batch.map((r) => r.content);
     const embeddings = await this.embedder.generateEmbeddings(texts);
 
     for (let j = 0; j < batch.length; j++) {

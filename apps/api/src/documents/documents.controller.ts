@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Delete, Param, Query, UseGuards, UseInterceptors, UploadedFile, ParseUUIDPipe, Body } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Delete,
+  Param,
+  Query,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  ParseUUIDPipe,
+  Body,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard, CurrentUser, PaginationQueryDto } from '@app/common';
 import { DocumentsService } from './documents.service';
@@ -39,7 +51,13 @@ export class DocumentsController {
     @CurrentUser() user: { sub: string },
     @Query() query: PaginationQueryDto,
   ) {
-    return this.docs.list(orgId, projectId, user.sub, query.page ?? 1, query.limit ?? 20);
+    return this.docs.list(
+      orgId,
+      projectId,
+      user.sub,
+      query.page ?? 1,
+      query.limit ?? 20,
+    );
   }
 
   @Post(':id/complete')

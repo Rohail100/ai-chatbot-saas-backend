@@ -2,6 +2,7 @@ import {
   Injectable,
   ConflictException,
   UnauthorizedException,
+  BadRequestException,
   Inject,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,12 +10,13 @@ import { ConfigService } from '@nestjs/config';
 import { sign } from 'jsonwebtoken';
 import { randomBytes } from 'node:crypto';
 import { createHash } from 'node:crypto';
-import { eq, sql } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
 import { users } from '@app/database/schema';
 import { organizations } from '@app/database/schema';
 import { organizationUsers } from '@app/database/schema';
 import { apiKeys } from '@app/database/schema';
+import { projects } from '@app/database/schema';
 import { CryptoService } from '@app/common';
 import type { RegisterDto } from './dto/register.dto';
 import type { LoginDto } from './dto/login.dto';
@@ -37,7 +39,8 @@ export class AuthService {
     }
 
     const passwordHash = await this.crypto.hash(dto.password);
-    const orgName = dto.organizationName ?? `${dto.email.split('@')[0]}'s Organization`;
+    const orgName =
+      dto.organizationName ?? `${dto.email.split('@')[0]}'s Organization`;
 
     const [user] = await this.db
       .insert(users)
@@ -75,12 +78,22 @@ export class AuthService {
   }
 
   async createApiKey(dto: CreateApiKeyDto) {
+    const project = await this.db.query.projects.findFirst({
+      where: and(
+        eq(projects.id, dto.projectId),
+        eq(projects.organization_id, dto.organizationId),
+      ),
+    });
+    if (!project) {
+      throw new BadRequestException('Project not found in this organization');
+    }
+
     const raw = randomBytes(32).toString('hex');
     const hash = createHash('sha256').update(raw).digest('hex');
 
     await this.db.insert(apiKeys).values({
       organization_id: dto.organizationId,
-      project_id: dto.projectId ?? null,
+      project_id: dto.projectId,
       key_hash: hash,
       label: dto.label,
     });
@@ -106,7 +119,9 @@ export class AuthService {
   }
 
   private signToken(userId: string, email: string): string {
-    const expiresIn = Number(this.config.get<string>('JWT_EXPIRES_IN', '604800'));
+    const expiresIn = Number(
+      this.config.get<string>('JWT_EXPIRES_IN', '604800'),
+    );
     return sign(
       { sub: userId, email },
       this.config.getOrThrow<string>('JWT_SECRET'),

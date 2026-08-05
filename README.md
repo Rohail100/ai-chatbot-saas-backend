@@ -9,6 +9,7 @@ Built with NestJS monorepo, Drizzle ORM, PostgreSQL + pgvector, BullMQ, OpenRout
 | Layer | Choice |
 |---|---|
 | Runtime | Node.js 24, TypeScript 6.0 |
+| Monorepo | NestJS built-in (`nest generate app`) |
 | API | NestJS (Express) |
 | ORM | Drizzle |
 | Database | PostgreSQL 16 + pgvector |
@@ -17,6 +18,9 @@ Built with NestJS monorepo, Drizzle ORM, PostgreSQL + pgvector, BullMQ, OpenRout
 | LLM Provider | OpenRouter.ai |
 | File Storage | Cloudflare R2 (S3-compatible) |
 | Auth | JWT (dashboard) + API Keys (widgets) |
+| Multi-tenancy | Shared DB + `organization_id` column |
+| Streaming | SSE (Server-Sent Events) |
+| Container | Docker Compose (base + prod overrides) |
 
 ## Prerequisites
 
@@ -53,6 +57,7 @@ libs/database/     — Drizzle schemas + client (@app/database)
 libs/queue/        — BullMQ config + job types (@app/queue)
 libs/ai/           — OpenRouter client + local embeddings (@app/ai)
 libs/storage/      — R2 client (@app/storage)
+libs/config/       — @nestjs/config, env validation (@app/config)
 libs/common/       — Guards, decorators, DTOs (@app/common)
 ```
 
@@ -60,13 +65,26 @@ libs/common/       — Guards, decorators, DTOs (@app/common)
 
 Postman collection at [`postman_collection.json`](./postman_collection.json) covering all endpoints.
 
-**Auth:** `POST /auth/register`, `POST /auth/login`, `POST /auth/api-keys`, `GET /auth/api-keys`, `DELETE /auth/api-keys/:id`
+**Auth:** `POST /auth/register`, `POST /auth/login`, `GET/POST /auth/api-keys`, `DELETE /auth/api-keys/:id`
+API keys are **project-scoped**: `POST /auth/api-keys` requires a `projectId`, and the key resolves its org/project on the widget face.
 
 **Users:** `GET /users/me`, `PATCH /users/me`
 
 **Organizations:** `GET/POST /organizations`, `GET/PATCH/DELETE /organizations/:id`, `GET/POST /organizations/:id/members`, `PATCH/DELETE /organizations/:id/members/:userId`
 
-**Projects:** `GET/POST /organizations/:orgId/projects`, `GET/PATCH/DELETE /organizations/:orgId/projects/:id`
+**Projects:** `GET/POST /organizations/:orgId/projects`, `GET/PATCH/DELETE /organizations/:orgId/projects/:id` — `PATCH` with `{ widget }` updates the widget appearance config (free-form object).
+
+**Documents (JWT, project-scoped):** `organizations/:orgId/projects/:projectId/documents`
+- `GET /` list (paged) · `POST /` multipart upload
+- `POST /signed-url` → presigned PUT URL (primary upload path)
+- `POST /:id/complete` → verify upload + enqueue ingest (idempotent)
+- `GET /:id` · `DELETE /:id`
+
+**Chat widget face (API key, `X-API-Key` header):**
+- `POST /chat/conversations` `{ sessionId }` · `GET /chat/conversations/:id/messages` · `POST /chat/conversations/:id/messages` `{ content }` → SSE stream
+
+**Conversations dashboard face (JWT):** `organizations/:orgId/projects/:projectId/conversations`
+- `POST /` create · `GET /` list (paged, with message counts) · `GET /:id` detail + messages · `GET /:id/messages` · `POST /:id/messages` → SSE stream · `DELETE /:id` (admin)
 
 ## Multi-Tenancy
 
@@ -85,4 +103,4 @@ Users ↔ Organizations (M:N via `organization_users`). Organizations have Proje
 
 ## Phase Flow
 
-Phases tracked in [`DESIGN_TODO.md`](./DESIGN_TODO.md). See the full design, schema, and progress there.
+Phases tracked in [`DESIGN_TODO.md`](./DESIGN_TODO.md). See [`AGENTS.md`](./AGENTS.md) for the full design, schema, and implementation reference.

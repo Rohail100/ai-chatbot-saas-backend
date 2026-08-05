@@ -66,7 +66,8 @@ export class StorageService {
     operation: 'download' | 'upload',
     options: { mimeType?: string; expiresIn?: number } = {},
   ): Promise<string> {
-    const expiresIn = options.expiresIn ?? (operation === 'upload' ? 900 : 3600);
+    const expiresIn =
+      options.expiresIn ?? (operation === 'upload' ? 900 : 3600);
     const command =
       operation === 'upload'
         ? new PutObjectCommand({

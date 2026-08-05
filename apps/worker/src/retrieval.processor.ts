@@ -6,7 +6,11 @@ import { eq, and, isNotNull, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
 import { chunks, documents } from '@app/database/schema';
 import { EmbeddingService } from '@app/ai';
-import { RETRIEVAL_QUEUE, type RetrievalJobData, type RetrievalResult } from '@app/queue';
+import {
+  RETRIEVAL_QUEUE,
+  type RetrievalJobData,
+  type RetrievalResult,
+} from '@app/queue';
 
 @Processor(RETRIEVAL_QUEUE)
 export class RetrievalProcessor extends WorkerHost {
@@ -45,10 +49,15 @@ export class RetrievalProcessor extends WorkerHost {
       .orderBy(sql`${chunks.embedding} <-> ${vectorStr}::vector`)
       .limit(topK);
 
-    const sources = rows.map(r => ({ content: r.content, filename: r.filename }));
-    const context = sources.map(s => s.content).join('\n\n');
+    const sources = rows.map((r) => ({
+      content: r.content,
+      filename: r.filename,
+    }));
+    const context = sources.map((s) => s.content).join('\n\n');
 
-    this.logger.log(`Retrieval done in ${Math.round(performance.now() - t0)}ms (${sources.length} sources)`);
+    this.logger.log(
+      `Retrieval done in ${Math.round(performance.now() - t0)}ms (${sources.length} sources)`,
+    );
 
     return { context, sources };
   }

@@ -22,16 +22,19 @@ export const usersRelations = relations(users, ({ many }) => ({
   organizationUsers: many(organizationUsers),
 }));
 
-export const organizationUsersRelations = relations(organizationUsers, ({ one }) => ({
-  organization: one(organizations, {
-    fields: [organizationUsers.organization_id],
-    references: [organizations.id],
+export const organizationUsersRelations = relations(
+  organizationUsers,
+  ({ one }) => ({
+    organization: one(organizations, {
+      fields: [organizationUsers.organization_id],
+      references: [organizations.id],
+    }),
+    user: one(users, {
+      fields: [organizationUsers.user_id],
+      references: [users.id],
+    }),
   }),
-  user: one(users, {
-    fields: [organizationUsers.user_id],
-    references: [users.id],
-  }),
-}));
+);
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   organization: one(organizations, {
@@ -77,17 +80,20 @@ export const chunksRelations = relations(chunks, ({ one }) => ({
   }),
 }));
 
-export const conversationsRelations = relations(conversations, ({ one, many }) => ({
-  organization: one(organizations, {
-    fields: [conversations.organization_id],
-    references: [organizations.id],
+export const conversationsRelations = relations(
+  conversations,
+  ({ one, many }) => ({
+    organization: one(organizations, {
+      fields: [conversations.organization_id],
+      references: [organizations.id],
+    }),
+    project: one(projects, {
+      fields: [conversations.project_id],
+      references: [projects.id],
+    }),
+    messages: many(messages),
   }),
-  project: one(projects, {
-    fields: [conversations.project_id],
-    references: [projects.id],
-  }),
-  messages: many(messages),
-}));
+);
 
 export const messagesRelations = relations(messages, ({ one }) => ({
   conversation: one(conversations, {

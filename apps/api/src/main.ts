@@ -9,4 +9,4 @@ async function bootstrap() {
   const port = process.env.API_PORT ? parseInt(process.env.API_PORT, 10) : 3000;
   await app.listen(port);
 }
-bootstrap();
+void bootstrap();

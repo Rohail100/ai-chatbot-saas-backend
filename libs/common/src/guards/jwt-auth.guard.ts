@@ -8,6 +8,11 @@ import { ConfigService } from '@nestjs/config';
 import { verify } from 'jsonwebtoken';
 import { IS_PUBLIC } from '../decorators/public.decorator';
 
+interface AuthedRequest {
+  headers: { authorization?: string };
+  user?: unknown;
+}
+
 @Injectable()
 export class JwtAuthGuard {
   constructor(
@@ -22,14 +27,19 @@ export class JwtAuthGuard {
     ]);
     if (isPublic) return true;
 
-    const req = context.switchToHttp().getRequest();
+    const req = context.switchToHttp().getRequest<AuthedRequest>();
     const auth = req.headers.authorization;
     if (!auth?.startsWith('Bearer ')) {
-      throw new UnauthorizedException('Missing or invalid Authorization header');
+      throw new UnauthorizedException(
+        'Missing or invalid Authorization header',
+      );
     }
     const token = auth.slice(7);
     try {
-      const payload = verify(token, this.config.getOrThrow<string>('JWT_SECRET'));
+      const payload = verify(
+        token,
+        this.config.getOrThrow<string>('JWT_SECRET'),
+      );
       req.user = payload;
       return true;
     } catch {

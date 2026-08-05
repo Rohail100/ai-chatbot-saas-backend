@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { JwtAuthGuard, CurrentUser } from '@app/common';
 import { OrganizationsService } from './organizations.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
@@ -12,7 +22,10 @@ export class OrganizationsController {
   constructor(private readonly orgs: OrganizationsService) {}
 
   @Post()
-  create(@Body() dto: CreateOrganizationDto, @CurrentUser() user: { sub: string }) {
+  create(
+    @Body() dto: CreateOrganizationDto,
+    @CurrentUser() user: { sub: string },
+  ) {
     return this.orgs.create(user.sub, dto);
   }
 
@@ -22,7 +35,10 @@ export class OrganizationsController {
   }
 
   @Get(':id')
-  get(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: { sub: string }) {
+  get(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+  ) {
     return this.orgs.get(id, user.sub);
   }
 
@@ -36,7 +52,10 @@ export class OrganizationsController {
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: { sub: string }) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+  ) {
     return this.orgs.remove(id, user.sub);
   }
 
@@ -46,11 +65,20 @@ export class OrganizationsController {
     @CurrentUser() user: { sub: string },
     @Body() dto: AddMemberDto,
   ) {
-    return this.orgs.addMember(id, user.sub, dto.userId, dto.email, dto.role as 'admin' | 'member' ?? 'member');
+    return this.orgs.addMember(
+      id,
+      user.sub,
+      dto.userId,
+      dto.email,
+      (dto.role as 'admin' | 'member') ?? 'member',
+    );
   }
 
   @Get(':id/members')
-  listMembers(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: { sub: string }) {
+  listMembers(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+  ) {
     return this.orgs.listMembers(id, user.sub);
   }
 
@@ -61,7 +89,12 @@ export class OrganizationsController {
     @CurrentUser() user: { sub: string },
     @Body() dto: UpdateMemberRoleDto,
   ) {
-    return this.orgs.updateMemberRole(id, user.sub, userId, dto.role as 'admin' | 'member');
+    return this.orgs.updateMemberRole(
+      id,
+      user.sub,
+      userId,
+      dto.role as 'admin' | 'member',
+    );
   }
 
   @Delete(':id/members/:userId')

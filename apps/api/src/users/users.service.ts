@@ -26,7 +26,17 @@ export class UsersService {
 
     const organizations = await this.db.query.organizationUsers.findMany({
       where: eq(organizationUsers.user_id, userId),
-      with: { organization: { columns: { id: true, name: true, slug: true, config: true, created_at: true } } },
+      with: {
+        organization: {
+          columns: {
+            id: true,
+            name: true,
+            slug: true,
+            config: true,
+            created_at: true,
+          },
+        },
+      },
     });
 
     return { ...user, organizations };
@@ -44,7 +54,8 @@ export class UsersService {
 
     const values: Record<string, string> = {};
     if (dto.email) values.email = dto.email;
-    if (dto.password) values.password_hash = await this.crypto.hash(dto.password);
+    if (dto.password)
+      values.password_hash = await this.crypto.hash(dto.password);
 
     if (Object.keys(values).length === 0) {
       return this.getMe(userId);
@@ -54,7 +65,11 @@ export class UsersService {
       .update(users)
       .set(values)
       .where(eq(users.id, userId))
-      .returning({ id: users.id, email: users.email, created_at: users.created_at });
+      .returning({
+        id: users.id,
+        email: users.email,
+        created_at: users.created_at,
+      });
 
     return updated;
   }

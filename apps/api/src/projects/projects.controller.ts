@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import { JwtAuthGuard, CurrentUser } from '@app/common';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
@@ -10,7 +20,10 @@ export class ProjectsController {
   constructor(private readonly projects: ProjectsService) {}
 
   @Get()
-  list(@Param('orgId', ParseUUIDPipe) orgId: string, @CurrentUser() user: { sub: string }) {
+  list(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @CurrentUser() user: { sub: string },
+  ) {
     return this.projects.list(orgId, user.sub);
   }
 

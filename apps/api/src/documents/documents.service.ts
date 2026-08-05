@@ -1,4 +1,10 @@
-import { Injectable, Inject, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  BadRequestException,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -9,7 +15,10 @@ import { documents } from '@app/database/schema';
 import { StorageService } from '@app/storage';
 import { INGESTION_QUEUE, type IngestionJobData } from '@app/queue';
 import { OrganizationsService } from '../organizations/organizations.service';
-import { MAX_FILE_SIZE, type CreateSignedUploadDto } from './create-signed-upload.dto';
+import {
+  MAX_FILE_SIZE,
+  type CreateSignedUploadDto,
+} from './create-signed-upload.dto';
 import { UploadFileDto } from './upload-file.dto';
 
 @Injectable()
@@ -50,13 +59,15 @@ export class DocumentsService {
       })
       .returning();
 
-    await this.ingestionQueue.add('ingest', {
-      documentId: doc.id,
-      organizationId: orgId,
-      projectId,
-      storageKey,
-      mimeType: file.mimetype,
-    } satisfies IngestionJobData,
+    await this.ingestionQueue.add(
+      'ingest',
+      {
+        documentId: doc.id,
+        organizationId: orgId,
+        projectId,
+        storageKey,
+        mimeType: file.mimetype,
+      } satisfies IngestionJobData,
       { jobId: doc.id },
     );
 
@@ -87,7 +98,9 @@ export class DocumentsService {
       })
       .returning();
 
-    const ttl = Number(this.config.get('STORAGE_UPLOAD_URL_TTL_SECONDS', '900'));
+    const ttl = Number(
+      this.config.get('STORAGE_UPLOAD_URL_TTL_SECONDS', '900'),
+    );
     const uploadUrl = await this.storage.getPresignedUrl(storageKey, 'upload', {
       mimeType: dto.mimeType,
       expiresIn: ttl,
@@ -118,7 +131,9 @@ export class DocumentsService {
     if (!doc) throw new NotFoundException('Document not found');
 
     if (doc.status !== 'pending') {
-      this.logger.log(`Document ${documentId} not pending (${doc.status}), skipping`);
+      this.logger.log(
+        `Document ${documentId} not pending (${doc.status}), skipping`,
+      );
       return;
     }
 
@@ -147,7 +162,13 @@ export class DocumentsService {
     );
   }
 
-  async list(orgId: string, projectId: string, userId: string, page: number, limit: number) {
+  async list(
+    orgId: string,
+    projectId: string,
+    userId: string,
+    page: number,
+    limit: number,
+  ) {
     await this.orgs.verifyMembership(orgId, userId);
 
     const offset = (page - 1) * limit;
@@ -184,7 +205,12 @@ export class DocumentsService {
     };
   }
 
-  async get(orgId: string, projectId: string, documentId: string, userId: string) {
+  async get(
+    orgId: string,
+    projectId: string,
+    documentId: string,
+    userId: string,
+  ) {
     await this.orgs.verifyMembership(orgId, userId);
     const doc = await this.db.query.documents.findFirst({
       where: and(
@@ -197,7 +223,12 @@ export class DocumentsService {
     return doc;
   }
 
-  async remove(orgId: string, projectId: string, documentId: string, userId: string) {
+  async remove(
+    orgId: string,
+    projectId: string,
+    documentId: string,
+    userId: string,
+  ) {
     await this.orgs.verifyAdmin(orgId, userId);
 
     const doc = await this.db.query.documents.findFirst({

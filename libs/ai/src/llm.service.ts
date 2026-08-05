@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { ChatMessage, ChatOptions, ChatCompletionChunk } from './chat.types';
+import type {
+  ChatMessage,
+  ChatOptions,
+  ChatCompletionChunk,
+} from './chat.types';
+
+interface OpenRouterChatCompletion {
+  choices: { message?: { content?: string } }[];
+}
 
 @Injectable()
 export class LlmService {
@@ -9,15 +17,18 @@ export class LlmService {
   private readonly model: string;
 
   constructor(config: ConfigService) {
-    this.baseUrl = config.get<string>('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1');
+    this.baseUrl = config.get<string>(
+      'OPENROUTER_BASE_URL',
+      'https://openrouter.ai/api/v1',
+    );
     this.apiKey = config.getOrThrow<string>('OPENROUTER_API_KEY');
-    this.model = config.get<string>('OPENROUTER_CHAT_MODEL', 'openai/gpt-oss-20b:free');
+    this.model = config.get<string>(
+      'OPENROUTER_CHAT_MODEL',
+      'openai/gpt-oss-20b:free',
+    );
   }
 
-  async chat(
-    messages: ChatMessage[],
-    options?: ChatOptions,
-  ): Promise<string> {
+  async chat(messages: ChatMessage[], options?: ChatOptions): Promise<string> {
     const res = await fetch(`${this.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -39,8 +50,8 @@ export class LlmService {
       const body = await res.text();
       throw new Error(`OpenRouter API error ${res.status}: ${body}`);
     }
-    const json = (await res.json()) as any;
-    return json.choices[0].message.content as string;
+    const json = (await res.json()) as OpenRouterChatCompletion;
+    return json.choices[0]?.message?.content ?? '';
   }
 
   async chatStream(

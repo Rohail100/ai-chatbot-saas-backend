@@ -15,7 +15,9 @@ export const DRIZZLE = 'DRIZZLE';
       provide: DRIZZLE,
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const pool = new Pool({ connectionString: config.getOrThrow<string>('DATABASE_URL') });
+        const pool = new Pool({
+          connectionString: config.getOrThrow<string>('DATABASE_URL'),
+        });
         return drizzle(pool, { schema }) as DrizzleDb;
       },
     },

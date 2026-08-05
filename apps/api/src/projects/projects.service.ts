@@ -43,7 +43,12 @@ export class ProjectsService {
     return project;
   }
 
-  async update(orgId: string, projectId: string, userId: string, dto: UpdateProjectDto) {
+  async update(
+    orgId: string,
+    projectId: string,
+    userId: string,
+    dto: UpdateProjectDto,
+  ) {
     await this.orgs.verifyMembership(orgId, userId);
     const values: Record<string, unknown> = {};
     if (dto.name !== undefined) values.name = dto.name;
@@ -51,16 +56,14 @@ export class ProjectsService {
     if (dto.widget !== undefined) {
       values.widget = dto.widget;
     }
-    if (Object.keys(values).length === 0) return this.get(orgId, projectId, userId);
+    if (Object.keys(values).length === 0)
+      return this.get(orgId, projectId, userId);
 
     const [updated] = await this.db
       .update(projects)
       .set(values)
       .where(
-        and(
-          eq(projects.id, projectId),
-          eq(projects.organization_id, orgId),
-        ),
+        and(eq(projects.id, projectId), eq(projects.organization_id, orgId)),
       )
       .returning();
     if (!updated) throw new NotFoundException('Project not found');
@@ -72,10 +75,7 @@ export class ProjectsService {
     const result = await this.db
       .delete(projects)
       .where(
-        and(
-          eq(projects.id, projectId),
-          eq(projects.organization_id, orgId),
-        ),
+        and(eq(projects.id, projectId), eq(projects.organization_id, orgId)),
       )
       .returning({ id: projects.id });
     if (result.length === 0) throw new NotFoundException('Project not found');

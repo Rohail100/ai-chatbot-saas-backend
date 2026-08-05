@@ -101,7 +101,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"organizationId\": \"{{organization_id}}\",\n  \"label\": \"Widget Dev Key\"\n}",
+              "raw": "{\n  \"organizationId\": \"{{organization_id}}\",\n  \"projectId\": \"{{project_id}}\",\n  \"label\": \"Widget Dev Key\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
