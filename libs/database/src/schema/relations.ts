@@ -4,7 +4,6 @@ import { users } from './users';
 import { organizationUsers } from './organization_users';
 import { projects } from './projects';
 import { apiKeys } from './api_keys';
-import { widgets } from './widgets';
 import { documents } from './documents';
 import { chunks } from './chunks';
 import { conversations } from './conversations';
@@ -14,7 +13,6 @@ export const organizationsRelations = relations(organizations, ({ many }) => ({
   organizationUsers: many(organizationUsers),
   projects: many(projects),
   apiKeys: many(apiKeys),
-  widgets: many(widgets),
   documents: many(documents),
   chunks: many(chunks),
   conversations: many(conversations),
@@ -41,7 +39,6 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
     references: [organizations.id],
   }),
   apiKeys: many(apiKeys),
-  widgets: many(widgets),
   documents: many(documents),
   conversations: many(conversations),
 }));
@@ -55,18 +52,6 @@ export const apiKeysRelations = relations(apiKeys, ({ one }) => ({
     fields: [apiKeys.project_id],
     references: [projects.id],
   }),
-}));
-
-export const widgetsRelations = relations(widgets, ({ one, many }) => ({
-  organization: one(organizations, {
-    fields: [widgets.organization_id],
-    references: [organizations.id],
-  }),
-  project: one(projects, {
-    fields: [widgets.project_id],
-    references: [projects.id],
-  }),
-  conversations: many(conversations),
 }));
 
 export const documentsRelations = relations(documents, ({ one, many }) => ({
@@ -100,10 +85,6 @@ export const conversationsRelations = relations(conversations, ({ one, many }) =
   project: one(projects, {
     fields: [conversations.project_id],
     references: [projects.id],
-  }),
-  widget: one(widgets, {
-    fields: [conversations.widget_id],
-    references: [widgets.id],
   }),
   messages: many(messages),
 }));

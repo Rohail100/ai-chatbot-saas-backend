@@ -13,5 +13,5 @@ export class UpdateProjectDto {
 
   @IsOptional()
   @IsObject()
-  config?: Record<string, unknown>;
+  widget?: Record<string, unknown>;
 }

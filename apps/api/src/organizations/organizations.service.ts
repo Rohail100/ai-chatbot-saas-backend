@@ -50,7 +50,7 @@ export class OrganizationsService {
   async list(userId: string) {
     return this.db.query.organizationUsers.findMany({
       where: eq(organizationUsers.user_id, userId),
-      with: { organization: { columns: { id: true, name: true, slug: true, config: true, created_at: true } } },
+      with: { organization: { columns: { id: true, name: true, slug: true, created_at: true } } },
     });
   }
 
@@ -68,7 +68,6 @@ export class OrganizationsService {
     const values: Record<string, unknown> = {};
     if (dto.name !== undefined) values.name = dto.name;
     if (dto.slug !== undefined) values.slug = dto.slug;
-    if (dto.config !== undefined) values.config = dto.config;
     if (Object.keys(values).length === 0) return this.get(orgId, userId);
 
     const [updated] = await this.db

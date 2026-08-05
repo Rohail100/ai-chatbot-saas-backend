@@ -35,9 +35,10 @@ export class ProjectsService {
   async create(orgId: string, userId: string, dto: CreateProjectDto) {
     await this.orgs.verifyMembership(orgId, userId);
     const slug = dto.slug ?? sql`gen_random_uuid()`;
+    const widget = dto.widget ?? {};
     const [project] = await this.db
       .insert(projects)
-      .values({ organization_id: orgId, name: dto.name, slug })
+      .values({ organization_id: orgId, name: dto.name, slug, widget })
       .returning();
     return project;
   }
@@ -47,7 +48,9 @@ export class ProjectsService {
     const values: Record<string, unknown> = {};
     if (dto.name !== undefined) values.name = dto.name;
     if (dto.slug !== undefined) values.slug = dto.slug;
-    if (dto.config !== undefined) values.config = dto.config;
+    if (dto.widget !== undefined) {
+      values.widget = dto.widget;
+    }
     if (Object.keys(values).length === 0) return this.get(orgId, projectId, userId);
 
     const [updated] = await this.db

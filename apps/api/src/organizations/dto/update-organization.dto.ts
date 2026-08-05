@@ -1,4 +1,4 @@
-import { IsString, IsOptional, MinLength, IsObject } from 'class-validator';
+import { IsString, IsOptional, MinLength } from 'class-validator';
 
 export class UpdateOrganizationDto {
   @IsOptional()
@@ -10,8 +10,4 @@ export class UpdateOrganizationDto {
   @IsString()
   @MinLength(1)
   slug?: string;
-
-  @IsOptional()
-  @IsObject()
-  config?: Record<string, unknown>;
 }

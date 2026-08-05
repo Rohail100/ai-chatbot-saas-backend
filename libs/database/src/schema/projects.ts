@@ -6,7 +6,7 @@ export const projects = pgTable('projects', {
   organization_id: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   slug: text('slug').notNull(),
-  config: jsonb('config').$type<Record<string, unknown>>().default({}),
+  widget: jsonb('widget').$type<Record<string, unknown>>().default({}),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   unique().on(table.organization_id, table.slug),
