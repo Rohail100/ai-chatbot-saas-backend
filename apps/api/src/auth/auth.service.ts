@@ -18,6 +18,7 @@ import { organizationUsers } from '@app/database/schema';
 import { apiKeys } from '@app/database/schema';
 import { projects } from '@app/database/schema';
 import { CryptoService } from '@app/common';
+import { OrganizationsService } from '../organizations/organizations.service';
 import type { RegisterDto } from './dto/register.dto';
 import type { LoginDto } from './dto/login.dto';
 import type { CreateApiKeyDto } from './dto/create-api-key.dto';
@@ -28,6 +29,7 @@ export class AuthService {
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly crypto: CryptoService,
     private readonly config: ConfigService,
+    private readonly orgs: OrganizationsService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -95,16 +97,34 @@ export class AuthService {
       organization_id: dto.organizationId,
       project_id: dto.projectId,
       key_hash: hash,
+      key_prefix: raw.slice(-4),
       label: dto.label,
     });
 
-    return { key: raw, label: dto.label };
+    return { key: raw, label: dto.label, keyPrefix: raw.slice(-4) };
   }
 
-  async listApiKeys(organizationId: string) {
+  async listApiKeys(orgId: string, projectId: string, userId: string) {
+    await this.orgs.verifyMembership(orgId, userId);
+    const project = await this.db.query.projects.findFirst({
+      where: and(
+        eq(projects.id, projectId),
+        eq(projects.organization_id, orgId),
+      ),
+    });
+    if (!project) throw new NotFoundException('Project not found');
     return this.db.query.apiKeys.findMany({
-      where: eq(apiKeys.organization_id, organizationId),
-      columns: { id: true, project_id: true, label: true, created_at: true },
+      where: and(
+        eq(apiKeys.organization_id, orgId),
+        eq(apiKeys.project_id, projectId),
+      ),
+      columns: {
+        id: true,
+        project_id: true,
+        key_prefix: true,
+        label: true,
+        created_at: true,
+      },
     });
   }
 

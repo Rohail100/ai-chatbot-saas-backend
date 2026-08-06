@@ -131,13 +131,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/auth/api-keys?organizationId={{organization_id}}",
+              "raw": "{{base_url}}/auth/api-keys?organizationId={{organization_id}}&projectId={{project_id}}",
               "host": ["{{base_url}}"],
               "path": ["auth", "api-keys"],
               "query": [
                 {
                   "key": "organizationId",
                   "value": "{{organization_id}}"
+                },
+                {
+                  "key": "projectId",
+                  "value": "{{project_id}}"
                 }
               ]
             }

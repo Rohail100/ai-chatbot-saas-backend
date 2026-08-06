@@ -11,6 +11,7 @@ export const apiKeys = pgTable('api_keys', {
     .notNull()
     .references(() => projects.id, { onDelete: 'cascade' }),
   key_hash: text('key_hash').notNull(),
+  key_prefix: text('key_prefix').notNull(),
   label: text('label').notNull(),
   created_at: timestamp('created_at', { withTimezone: true })
     .defaultNow()

@@ -9,7 +9,7 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { JwtAuthGuard, Public } from '@app/common';
+import { JwtAuthGuard, Public, CurrentUser } from '@app/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -33,8 +33,12 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Get('api-keys')
-  listApiKeys(@Query('organizationId', ParseUUIDPipe) organizationId: string) {
-    return this.auth.listApiKeys(organizationId);
+  listApiKeys(
+    @Query('organizationId', ParseUUIDPipe) organizationId: string,
+    @Query('projectId', ParseUUIDPipe) projectId: string,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.auth.listApiKeys(organizationId, projectId, user.sub);
   }
 
   @UseGuards(JwtAuthGuard)

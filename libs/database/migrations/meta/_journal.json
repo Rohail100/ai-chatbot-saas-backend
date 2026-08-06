@@ -15,6 +15,13 @@
       "when": 1785943258353,
       "tag": "0001_noisy_killer_shrike",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786008270996,
+      "tag": "0002_normal_revanche",
+      "breakpoints": true
     }
   ]
 }
