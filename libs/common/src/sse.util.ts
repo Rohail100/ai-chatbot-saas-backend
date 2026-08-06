@@ -1,5 +1,9 @@
 import type { Response } from 'express';
-import type { SseEvent } from './chat.service';
+
+export interface SseFrame {
+  event: string;
+  data: unknown;
+}
 
 export function initSse(res: Response) {
   res.writeHead(200, {
@@ -18,7 +22,7 @@ export function writeSse(res: Response, event: string, data: unknown) {
 
 export async function relaySse(
   res: Response,
-  events: AsyncGenerator<SseEvent>,
+  events: AsyncGenerator<SseFrame>,
 ) {
   let closed = false;
   res.on('close', () => {

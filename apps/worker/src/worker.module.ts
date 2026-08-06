@@ -4,6 +4,7 @@ import { DatabaseModule } from '@app/database';
 import { QueueModule } from '@app/queue';
 import { AiModule } from '@app/ai';
 import { StorageModule } from '@app/storage';
+import { CommonModule } from '@app/common';
 import { IngestionProcessor } from './ingestion.processor';
 import { EmbeddingProcessor } from './embedding.processor';
 import { RetrievalProcessor } from './retrieval.processor';
@@ -13,7 +14,14 @@ import {
 } from './document-status.listener';
 
 @Module({
-  imports: [ConfigModule, DatabaseModule, QueueModule, AiModule, StorageModule],
+  imports: [
+    ConfigModule,
+    DatabaseModule,
+    QueueModule,
+    AiModule,
+    StorageModule,
+    CommonModule,
+  ],
   providers: [
     IngestionProcessor,
     EmbeddingProcessor,

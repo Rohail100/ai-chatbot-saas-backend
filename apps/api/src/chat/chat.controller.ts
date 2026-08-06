@@ -13,7 +13,7 @@ import type { Request, Response } from 'express';
 import { ApiKeyGuard } from '@app/common';
 import { ChatService } from './chat.service';
 import { WidgetConversationDto, SendMessageDto } from './dto/chat-request.dto';
-import { initSse, relaySse } from './sse.util';
+import { initSse, relaySse } from '@app/common';
 
 interface KeyRequest extends Request {
   organizationId: string;

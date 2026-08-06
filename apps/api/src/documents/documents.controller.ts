@@ -5,14 +5,22 @@ import {
   Delete,
   Param,
   Query,
+  Res,
   UseGuards,
   UseInterceptors,
   UploadedFile,
   ParseUUIDPipe,
   Body,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtAuthGuard, CurrentUser, PaginationQueryDto } from '@app/common';
+import {
+  JwtAuthGuard,
+  CurrentUser,
+  PaginationQueryDto,
+  initSse,
+  relaySse,
+} from '@app/common';
 import { DocumentsService } from './documents.service';
 import { CreateSignedUploadDto } from './create-signed-upload.dto';
 import { UploadFileDto } from './upload-file.dto';
@@ -78,6 +86,19 @@ export class DocumentsController {
     @CurrentUser() user: { sub: string },
   ) {
     return this.docs.get(orgId, projectId, id, user.sub);
+  }
+
+  @Get(':id/events')
+  async events(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+    @Res() res: Response,
+  ) {
+    const doc = await this.docs.get(orgId, projectId, id, user.sub);
+    initSse(res);
+    await relaySse(res, this.docs.streamStatus(doc));
   }
 
   @Delete(':id')

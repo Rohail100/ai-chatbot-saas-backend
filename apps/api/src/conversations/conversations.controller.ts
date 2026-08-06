@@ -18,7 +18,7 @@ import {
   CreateConversationDto,
   SendMessageDto,
 } from '../chat/dto/chat-request.dto';
-import { initSse, relaySse } from '../chat/sse.util';
+import { initSse, relaySse } from '@app/common';
 
 @UseGuards(JwtAuthGuard)
 @Controller('organizations/:orgId/projects/:projectId/conversations')

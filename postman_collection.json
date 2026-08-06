@@ -819,6 +819,29 @@
           }
         },
         {
+          "name": "Stream Document Status (SSE)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/documents/{{document_id}}/events",
+              "host": ["{{base_url}}"],
+              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "documents", "{{document_id}}", "events"]
+            },
+            "description": "SSE stream of document status updates via Redis pub/sub. Emits `event: status` frames with `{ documentId, status, chunkCount? }`. The stream first emits the doc's current status, then subscribes for transitions (`processing` → `ready`/`failed`); it closes after a terminal `ready`/`failed` event. Postman renders the streamed frames as the response body."
+          }
+        },
+        {
           "name": "Delete Document",
           "request": {
             "auth": {

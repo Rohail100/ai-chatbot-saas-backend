@@ -79,6 +79,7 @@ API keys are **project-scoped**: `POST /auth/api-keys` requires a `projectId`, a
 - `POST /signed-url` → presigned PUT URL (primary upload path)
 - `POST /:id/complete` → verify upload + enqueue ingest (idempotent)
 - `GET /:id` · `DELETE /:id`
+- `GET /:id/events` → SSE stream of status updates (`status` events: `processing`, `ready`, `failed`, with `chunkCount`), via Redis pub/sub
 
 **Chat widget face (API key, `X-API-Key` header):**
 - `POST /chat/conversations` `{ sessionId }` · `GET /chat/conversations/:id/messages` · `POST /chat/conversations/:id/messages` `{ content }` → SSE stream

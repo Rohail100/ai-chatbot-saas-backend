@@ -257,6 +257,15 @@ All status writes live in the listeners — the processors themselves never touc
 
 The `/complete` endpoint does **not** touch status.
 
+### Document status streaming (SSE + Redis pub/sub)
+
+Dashboard UI subscribes to per-document status via `GET /organizations/:orgId/projects/:projectId/documents/:id/events` (JWT). The worker **publishes** each status transition to Redis (`PUBLISH document:status:<documentId>` with `{ documentId, status, chunkCount? }`) from the same listeners that write the DB; the API **subscribes** and relays `event: status` frames over SSE.
+
+- Streams are non-durable (like `QueueEvents`) — transitions that occur before the client connects are missed, so the endpoint first emits the doc's current status from the DB, then subscribes.
+- The stream closes after a terminal `ready`/`failed` event or client disconnect.
+- Shared plumbing lives in `@app/common`: `RedisPubSubService` (generic `publish`/`subscribe` over `REDIS_URL`) + generic channel helper `pubSubChannel(namespace, id)` + `sse.util` (`initSse`/`writeSse`/`relaySse`). The same pub/sub service is intended for the phase 11b chat streaming bridge (`chat:stream:<messageId>`).
+- No new env vars — reuses `REDIS_URL`.
+
 ### Env vars
 | Var | Used by | Purpose |
 |---|---|---|
