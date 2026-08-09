@@ -1,7 +1,7 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { eq, and, sql } from 'drizzle-orm';
+import { eq, and, sql, count } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
-import { projects } from '@app/database/schema';
+import { projects, documents, chunks, conversations } from '@app/database/schema';
 import { OrganizationsService } from '../organizations/organizations.service';
 import type { CreateProjectDto } from './dto/create-project.dto';
 import type { UpdateProjectDto } from './dto/update-project.dto';
@@ -29,7 +29,36 @@ export class ProjectsService {
       ),
     });
     if (!project) throw new NotFoundException('Project not found');
-    return project;
+
+    const projectScoped = and(
+      eq(documents.organization_id, orgId),
+      eq(documents.project_id, projectId),
+    );
+
+    const [docResult, chunkResult, convResult] = await Promise.all([
+      this.db.select({ count: count() }).from(documents).where(projectScoped),
+      this.db
+        .select({ count: count() })
+        .from(chunks)
+        .innerJoin(documents, eq(chunks.document_id, documents.id))
+        .where(projectScoped),
+      this.db
+        .select({ count: count() })
+        .from(conversations)
+        .where(
+          and(
+            eq(conversations.organization_id, orgId),
+            eq(conversations.project_id, projectId),
+          ),
+        ),
+    ]);
+
+    return {
+      ...project,
+      total_documents: docResult[0]?.count ?? 0,
+      total_chunks: chunkResult[0]?.count ?? 0,
+      total_conversations: convResult[0]?.count ?? 0,
+    };
   }
 
   async create(orgId: string, userId: string, dto: CreateProjectDto) {
