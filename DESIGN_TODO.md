@@ -19,10 +19,10 @@ Architecture, schema, and implementation reference live in [AGENTS.md](./AGENTS.
 | 10 | **Document Pipeline** — API DocumentsModule + Worker IngestionProcessor + Worker EmbeddingProcessor | ✅ Done |
 | 10b | **Signed Uploads** — presigned PUT URLs + client-side `POST /documents/:id/complete` → API verifies upload + enqueues ingest (worker sets `processing`) | ✅ Done |
 | 11 | **Chat & Conversations** — project-scoped conversations (widget + dashboard faces), project widget property (appearance/embedding config), worker RetrievalProcessor (per-project pgvector search), SSE streaming | ✅ Done |
-| 11b | **Streaming bridge** — move LLM streaming into the worker, pipe tokens to API via Redis pub/sub (phase 11 uses API-direct streaming; see AGENTS.md) | ⬜ Pending |
+| 11b | **Widget API & Embed** — public widget config endpoint, embed script (launcher → iframe), static widget chat UI served by the API | ⬜ Pending |
 | 12 | E2E integration tests | ⬜ Pending |
 
 ## Up Next
 
-- **Phase 11b — Streaming bridge**: move the LLM call from the API into the worker and pipe tokens back over a Redis pub/sub channel (`chat:stream:<messageId>`), so the API process never holds the OpenRouter stream. Matches the original RAG diagram; the current Option B keeps it simpler at the cost of the API making the streaming call.
+- **Phase 11b — Widget API & Embed**: widget endpoints (`GET /widgets/config` with API key auth, `/embed.js`, `GET /widgets?key=`) served by the API app with a static embed script + iframe chat UI. Embed.js reads `data-key`, `data-name`, `data-position`; config resolved from API key inside the iframe.
 - **Phase 12 — E2E integration tests**: cover the widget + dashboard faces end to end.

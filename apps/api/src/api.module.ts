@@ -12,6 +12,7 @@ import { ProjectsModule } from './projects/projects.module';
 import { DocumentsModule } from './documents/documents.module';
 import { ChatModule } from './chat/chat.module';
 import { ConversationsModule } from './conversations/conversations.module';
+import { WidgetModule } from './widget/widget.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { ConversationsModule } from './conversations/conversations.module';
     AiModule,
     ChatModule,
     ConversationsModule,
+    WidgetModule,
   ],
 })
 export class ApiModule {}

@@ -38,7 +38,8 @@ apps/
 │       ├── projects/       # Project CRUD under org (incl. widget config)
 │       ├── documents/      # Signed uploads, list, delete
 │       ├── conversations/  # Dashboard-face conversation mgmt
-│       └── chat/           # SSE endpoint, widget-face conversation mgmt
+│       ├── chat/           # SSE endpoint, widget-face conversation mgmt
+│       ├── widget/          # Public widget config + inline embed.js/widget.html
 └── worker/                 # BullMQ worker (NestJS, no HTTP)
     └── src/
         ├── main.ts
@@ -201,12 +202,18 @@ Chat is **project-scoped**: documents are ingested per project, so retrieval sea
 
 **Project widget (appearance config, JWT)**:
 - `PATCH /organizations/:orgId/projects/:id` with `{ widget }` — update widget config (free-form object)
-- Public widget config + embed snippet endpoints deferred to a later phase
+
+**Widget embed** — served by the API app; `embed.js` + `widget.html` are inlined as `EMBED_JS`/`WIDGET_HTML` in `apps/api/src/widget/widget-assets.ts` (no static assets / nest-cli assets config):
+- `GET /widget/config` → JSON `{ projectId, name, widget }` — requires `X-API-Key` header (project-scoped key resolves the project); the `projects.widget` jsonb merged over `DEFAULT_WIDGET_CONFIG` (title, subtitle, primaryColor, position, launcherText, placeholder, size); 401 without a valid key
+- `GET /widget/embed.js` → the third-party snippet script (`text/javascript`); reads the project API key from `data-key`, fetches config via `X-API-Key`, renders a floating launcher, and injects the widget iframe
+- `GET /widget` → the widget chat UI (`text/html`) loaded inside the iframe; receives config + API key via `postMessage`, manages `sessionId` in `localStorage` (keyed by hash of the API key), and calls the widget-face chat endpoints
+
+Embed usage: `<script src="https://<api>/widget/embed.js" data-key="<projectApiKey>"></script>`. The embed script fetches config and creates the launcher + iframe. On load the iframe `postMessage`s `{ type: 'WIDGET_READY' }` to the host; the host replies with `{ type: 'WIDGET_INIT', config, apiKey }`; the iframe applies the theme and starts the chat. SSE is consumed via `fetch` + `ReadableStream` (EventSource cannot send the `X-API-Key` header). The iframe `postMessage`s `{ type: 'WIDGET_CLOSE' }` back to the host to close the panel.
 
 ### Streaming (current — Option B)
 The worker performs **retrieval only**: it embeds the query (`@huggingface/transformers`), runs a pgvector similarity search over `chunks ⋈ documents` filtered to the project's `ready` documents, and returns `{ context, sources }` as the job return value. The API awaits `job.waitUntilFinished(...)`, loads recent message history, builds the prompt (system + context + history), then calls OpenRouter `chatStream` directly and relays `token`/`sources`/`done`/`error` events over SSE (`text/event-stream`).
 
-Phase 11b (roadmap): move the LLM call into the worker and pipe tokens back to the API over a Redis pub/sub channel (`chat:stream:<messageId>`), so the API process never holds the OpenRouter stream.
+OpenRouter is consumed as a hosted HTTP endpoint (not local inference), so the API streams the LLM response directly — there is no streaming bridge planned.
 
 ### SSE event framing
 Each event is written as `event: <sources|token|done|error>\n` + `data: {json}\n\n`. `sources` fires before tokens (retrieved chunks); `done` carries `{ messageId, conversationId }` after the assistant row is persisted.
@@ -263,7 +270,7 @@ Dashboard UI subscribes to per-document status via `GET /organizations/:orgId/pr
 
 - Streams are non-durable (like `QueueEvents`) — transitions that occur before the client connects are missed, so the endpoint first emits the doc's current status from the DB, then subscribes.
 - The stream closes after a terminal `ready`/`failed` event or client disconnect.
-- Shared plumbing lives in `@app/common`: `RedisPubSubService` (generic `publish`/`subscribe` over `REDIS_URL`) + generic channel helper `pubSubChannel(namespace, id)` + `sse.util` (`initSse`/`writeSse`/`relaySse`). The same pub/sub service is intended for the phase 11b chat streaming bridge (`chat:stream:<messageId>`).
+- Shared plumbing lives in `@app/common`: `RedisPubSubService` (generic `publish`/`subscribe` over `REDIS_URL`) + generic channel helper `pubSubChannel(namespace, id)` + `sse.util` (`initSse`/`writeSse`/`relaySse`).
 - No new env vars — reuses `REDIS_URL`.
 
 ### Env vars

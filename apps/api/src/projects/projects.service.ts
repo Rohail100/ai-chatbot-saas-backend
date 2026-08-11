@@ -1,7 +1,12 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { eq, and, sql, count } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
-import { projects, documents, chunks, conversations } from '@app/database/schema';
+import {
+  projects,
+  documents,
+  chunks,
+  conversations,
+} from '@app/database/schema';
 import { OrganizationsService } from '../organizations/organizations.service';
 import type { CreateProjectDto } from './dto/create-project.dto';
 import type { UpdateProjectDto } from './dto/update-project.dto';
