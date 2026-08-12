@@ -2,28 +2,29 @@ import { Injectable, Inject, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
 import { projects } from '@app/database/schema';
-import { mergeWidgetConfig, type WidgetConfig } from './widget-config';
+import { OrganizationsService } from '../organizations/organizations.service';
 import { EMBED_JS, WIDGET_HTML } from './widget-assets';
-
-export interface WidgetConfigResponse {
-  projectId: string;
-  name: string;
-  widget: WidgetConfig;
-}
 
 @Injectable()
 export class WidgetService {
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDb,
+    private readonly orgs: OrganizationsService,
+  ) {}
 
-  async getConfig(projectId: string): Promise<WidgetConfigResponse> {
+  async getConfig(projectId: string, userId: string | null) {
     const project = await this.db.query.projects.findFirst({
       where: eq(projects.id, projectId),
     });
     if (!project) throw new NotFoundException('Project not found');
+    // for dashboard, verify that the user is a member
+    if (userId) {
+      await this.orgs.verifyMembership(project.organization_id, userId);
+    }
     return {
       projectId: project.id,
       name: project.name,
-      widget: mergeWidgetConfig(project.widget),
+      widget: project.widget,
     };
   }
 

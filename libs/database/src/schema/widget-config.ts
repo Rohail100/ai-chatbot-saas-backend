@@ -21,21 +21,3 @@ export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
   placeholder: 'Type your message...',
   size: 'medium',
 };
-
-const WIDGET_KEYS = Object.keys(
-  DEFAULT_WIDGET_CONFIG,
-) as (keyof WidgetConfig)[];
-
-export function mergeWidgetConfig(
-  stored?: Record<string, unknown> | null,
-): WidgetConfig {
-  const merged = { ...DEFAULT_WIDGET_CONFIG };
-  if (!stored) return merged;
-  for (const key of WIDGET_KEYS) {
-    const value = stored[key];
-    if (value !== undefined && value !== null && value !== '') {
-      (merged as Record<string, unknown>)[key] = value;
-    }
-  }
-  return merged;
-}

@@ -902,7 +902,30 @@
               "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}"]
             }
           },
-          "description": "Update project widget config (appearance/embedding)."
+          "description": "Update project widget config (appearance/embedding). The widget object replaces the stored config wholesale; any falsy value (`''`, `null`, …) is rejected with a 400."
+        },
+        {
+          "name": "Get Widget Config (Dashboard)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jwt_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/widget/{{project_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["widget", "{{project_id}}"]
+            }
+          },
+          "description": "Dashboard face: widget config for a project via JWT. Returns { projectId, name, widget } — the stored projects.widget jsonb as-is (defaults applied at write time). Requires the JWT user to be a member of the project's organization."
         }
       ]
     },
@@ -922,7 +945,7 @@
               "path": ["widget", "config"]
             }
           },
-          "description": "Widget config resolved from API key. Returns { projectId, name, widget } with the project's widget jsonb merged over defaults."
+          "description": "Widget config resolved from API key. Returns { projectId, name, widget } — the stored projects.widget jsonb as-is (defaults applied at write time)."
         },
         {
           "name": "Get Widget Embed Script",
@@ -949,7 +972,7 @@
               "query": [{"key": "key", "value": "<api-key>"}]
             }
           },
-          "description": "Widget chat UI (text/html) loaded inside the embed iframe. Reads API key from ?key= query param."
+          "description": "Widget chat UI (text/html) loaded inside the embed iframe. Receives config + API key via postMessage (WIDGET_INIT) from the host page."
         }
       ]
     },

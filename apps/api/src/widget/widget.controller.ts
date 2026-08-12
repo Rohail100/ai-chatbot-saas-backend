@@ -1,6 +1,14 @@
-import { Controller, Get, Res, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Res,
+  Req,
+  UseGuards,
+  Param,
+  ParseUUIDPipe,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { ApiKeyGuard } from '@app/common';
+import { ApiKeyGuard, JwtAuthGuard, CurrentUser } from '@app/common';
 import { WidgetService } from './widget.service';
 
 interface KeyRequest extends Request {
@@ -15,7 +23,7 @@ export class WidgetController {
   @UseGuards(ApiKeyGuard)
   @Get('config')
   async config(@Req() req: KeyRequest) {
-    return this.widget.getConfig(req.projectId);
+    return this.widget.getConfig(req.projectId, null);
   }
 
   @Get('embed.js')
@@ -26,5 +34,14 @@ export class WidgetController {
   @Get()
   page(@Res() res: Response) {
     res.type('text/html').send(this.widget.getPage());
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':projectId')
+  async dashboardConfig(
+    @Param('projectId', ParseUUIDPipe) projectId: string,
+    @CurrentUser() user: { sub: string },
+  ) {
+    return this.widget.getConfig(projectId, user.sub);
   }
 }

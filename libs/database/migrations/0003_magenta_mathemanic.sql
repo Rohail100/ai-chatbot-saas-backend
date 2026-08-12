@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ALTER COLUMN "widget" SET DEFAULT '{"title":"Chat with us","subtitle":"Ask us anything about our product","primaryColor":"#4f46e5","position":"bottom-right","launcherText":"Chat with us","placeholder":"Type your message...","size":"medium"}'::jsonb;

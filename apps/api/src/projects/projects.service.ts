@@ -1,4 +1,9 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { eq, and, sql, count } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
 import {
@@ -28,6 +33,9 @@ export class ProjectsService {
   async get(orgId: string, projectId: string, userId: string) {
     await this.orgs.verifyMembership(orgId, userId);
     const project = await this.db.query.projects.findFirst({
+      columns: {
+        widget: false,
+      },
       where: and(
         eq(projects.id, projectId),
         eq(projects.organization_id, orgId),
@@ -69,10 +77,9 @@ export class ProjectsService {
   async create(orgId: string, userId: string, dto: CreateProjectDto) {
     await this.orgs.verifyMembership(orgId, userId);
     const slug = dto.slug ?? sql`gen_random_uuid()`;
-    const widget = dto.widget ?? {};
     const [project] = await this.db
       .insert(projects)
-      .values({ organization_id: orgId, name: dto.name, slug, widget })
+      .values({ organization_id: orgId, name: dto.name, slug })
       .returning();
     return project;
   }
@@ -88,6 +95,9 @@ export class ProjectsService {
     if (dto.name !== undefined) values.name = dto.name;
     if (dto.slug !== undefined) values.slug = dto.slug;
     if (dto.widget !== undefined) {
+      if (Object.values(dto.widget).some((v) => !v)) {
+        throw new BadRequestException('widget values cannot be empty');
+      }
       values.widget = dto.widget;
     }
     if (Object.keys(values).length === 0)

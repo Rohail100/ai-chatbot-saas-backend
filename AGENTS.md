@@ -201,10 +201,11 @@ Chat is **project-scoped**: documents are ingested per project, so retrieval sea
 - `POST /` `{ sessionId? }` create · `GET /` list (paged, with message counts) · `GET /:id` detail + messages · `POST /:id/messages` SSE · `DELETE /:id` (admin)
 
 **Project widget (appearance config, JWT)**:
-- `PATCH /organizations/:orgId/projects/:id` with `{ widget }` — update widget config (free-form object)
+- `PATCH /organizations/:orgId/projects/:id` with `{ widget }` — replaces `projects.widget` wholesale; any falsy value (`''`, `null`, …) in the object is rejected with a 400
+- `projects.widget` stores a **complete** config: `DEFAULT_WIDGET_CONFIG` (title, subtitle, primaryColor, position, launcherText, placeholder, size) is applied as the column default at schema level (`libs/database/src/schema/widget-config.ts`) and set on project create — no merge at read time
 
 **Widget embed** — served by the API app; `embed.js` + `widget.html` are inlined as `EMBED_JS`/`WIDGET_HTML` in `apps/api/src/widget/widget-assets.ts` (no static assets / nest-cli assets config):
-- `GET /widget/config` → JSON `{ projectId, name, widget }` — requires `X-API-Key` header (project-scoped key resolves the project); the `projects.widget` jsonb merged over `DEFAULT_WIDGET_CONFIG` (title, subtitle, primaryColor, position, launcherText, placeholder, size); 401 without a valid key
+- `GET /widget/config` → JSON `{ projectId, name, widget }` — requires `X-API-Key` header (project-scoped key resolves the project); the stored `projects.widget` jsonb returned as-is (defaults are applied at write time); 401 without a valid key
 - `GET /widget/embed.js` → the third-party snippet script (`text/javascript`); reads the project API key from `data-key`, fetches config via `X-API-Key`, renders a floating launcher, and injects the widget iframe
 - `GET /widget` → the widget chat UI (`text/html`) loaded inside the iframe; receives config + API key via `postMessage`, manages `sessionId` in `localStorage` (keyed by hash of the API key), and calls the widget-face chat endpoints
 

@@ -7,6 +7,7 @@ import {
   unique,
 } from 'drizzle-orm/pg-core';
 import { organizations } from './organizations';
+import { DEFAULT_WIDGET_CONFIG, type WidgetConfig } from './widget-config';
 
 export const projects = pgTable(
   'projects',
@@ -17,7 +18,9 @@ export const projects = pgTable(
       .references(() => organizations.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
-    widget: jsonb('widget').$type<Record<string, unknown>>().default({}),
+    widget: jsonb('widget')
+      .$type<WidgetConfig>()
+      .default(DEFAULT_WIDGET_CONFIG),
     created_at: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
