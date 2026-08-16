@@ -79,7 +79,9 @@ API keys are **project-scoped**: `POST /auth/api-keys` requires a `projectId`, a
 - `POST /signed-url` → presigned PUT URL (primary upload path)
 - `POST /:id/complete` → verify upload + enqueue ingest (idempotent)
 - `GET /:id` · `DELETE /:id`
-- `GET /:id/events` → SSE stream of status updates (`status` events: `processing`, `ready`, `failed`, with `chunkCount`), via Redis pub/sub
+
+**Projects (JWT, org-scoped):** `organizations/:orgId/projects`
+- `GET /:id/events` → SSE stream of project updates via Redis pub/sub on channel `project:<projectId>`. Emits `event: ready-doc-count` (`{ count }`, current number of `ready` documents) immediately on connect, then relays pubSub `{ event, data }` payloads verbatim (currently `event: document-status` with `{ documentId, status, chunkCount?, readyDocumentCount }`: `processing`, `ready`, `failed`). `readyDocumentCount` is computed by the worker on `ready`/`failed`; document deletes republish `ready-doc-count` with the post-delete count. Stays open until the client disconnects.
 
 **Chat widget face (API key, `X-API-Key` header):**
 - `POST /chat/conversations` `{ sessionId }` · `GET /chat/conversations/:id/messages` · `POST /chat/conversations/:id/messages` `{ content }` → SSE stream

@@ -265,12 +265,13 @@ All status writes live in the listeners — the processors themselves never touc
 
 The `/complete` endpoint does **not** touch status.
 
-### Document status streaming (SSE + Redis pub/sub)
+### Project updates streaming (SSE + Redis pub/sub)
 
-Dashboard UI subscribes to per-document status via `GET /organizations/:orgId/projects/:projectId/documents/:id/events` (JWT). The worker **publishes** each status transition to Redis (`PUBLISH document:status:<documentId>` with `{ documentId, status, chunkCount? }`) from the same listeners that write the DB; the API **subscribes** and relays `event: status` frames over SSE.
+Dashboard UI subscribes to per-project updates via `GET /organizations/:orgId/projects/:projectId/events` (JWT). The stream is a **project channel** (`PUBLISH project:<projectId>`) — pubSub messages are `{ event, data }` envelopes that the API relays verbatim as SSE frames, so any future project event (chat, widget config, …) can be added without stream changes. The worker **publishes** each document status transition (`{ event: 'document-status', data: { documentId, status, chunkCount?, readyDocumentCount } }`) from the same listeners that write the DB. `readyDocumentCount` is computed with a count query on `ready`/`failed` transitions (terminal — includes future rechunking) and is `null` for other statuses like `processing`. Document deletion is API-side: `DocumentsService.remove()` republishes a `ready-doc-count` event with the post-delete count so the count stays authoritative without frontend bookkeeping.
 
-- Streams are non-durable (like `QueueEvents`) — transitions that occur before the client connects are missed, so the endpoint first emits the doc's current status from the DB, then subscribes.
-- The stream closes after a terminal `ready`/`failed` event or client disconnect.
+- The endpoint first emits `event: ready-doc-count` (`{ count }`) — the current number of `ready` documents for the project — immediately on connect, then subscribes. Each `document-status` event carries the authoritative `readyDocumentCount` in its payload (computed by the worker listener), so clients always have an up-to-date ready-document count without +/- bookkeeping.
+- Streams are non-durable (like `QueueEvents`) — transitions that occur before the client connects are missed; the initial `ready-doc-count` is the authoritative snapshot at connect time.
+- The stream stays open until the client disconnects; the API aborts it via `AbortSignal` on response `close`.
 - Shared plumbing lives in `@app/common`: `RedisPubSubService` (generic `publish`/`subscribe` over `REDIS_URL`) + generic channel helper `pubSubChannel(namespace, id)` + `sse.util` (`initSse`/`writeSse`/`relaySse`).
 - No new env vars — reuses `REDIS_URL`.
 

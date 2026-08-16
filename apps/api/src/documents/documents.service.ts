@@ -14,21 +14,18 @@ import { DRIZZLE, type DrizzleDb } from '@app/database';
 import { documents } from '@app/database/schema';
 import { StorageService } from '@app/storage';
 import { INGESTION_QUEUE, type IngestionJobData } from '@app/queue';
+import { OrganizationsService } from '../organizations/organizations.service';
 import {
   RedisPubSubService,
   pubSubChannel,
-  DOCUMENT_STATUS_CHANNEL,
-  type DocumentStatusUpdate,
-  type SseFrame,
+  PROJECT_CHANNEL,
+  type ProjectEvent,
 } from '@app/common';
-import { OrganizationsService } from '../organizations/organizations.service';
 import {
   MAX_FILE_SIZE,
   type CreateSignedUploadDto,
 } from './create-signed-upload.dto';
 import { UploadFileDto } from './upload-file.dto';
-
-type DocumentRow = typeof documents.$inferSelect;
 
 @Injectable()
 export class DocumentsService {
@@ -252,44 +249,22 @@ export class DocumentsService {
 
     await this.storage.delete(doc.storage_key);
     await this.db.delete(documents).where(eq(documents.id, documentId));
-  }
 
-  async *streamStatus(doc: DocumentRow): AsyncGenerator<SseFrame> {
-    yield {
-      event: 'status',
-      data: {
-        documentId: doc.id,
-        status: doc.status,
-        chunkCount: doc.chunk_count,
-      } satisfies DocumentStatusUpdate,
-    };
-    if (doc.status === 'ready' || doc.status === 'failed') return;
+    const [readyResult] = await Promise.all([
+      this.db
+        .select({ count: count() })
+        .from(documents)
+        .where(
+          and(
+            eq(documents.project_id, projectId),
+            eq(documents.status, 'ready'),
+          ),
+        ),
+    ]);
 
-    const channel = pubSubChannel(DOCUMENT_STATUS_CHANNEL, doc.id);
-    const queue: DocumentStatusUpdate[] = [];
-    let resolveWait: (() => void) | null = null;
-    const unsubscribe = this.pubSub.subscribe<DocumentStatusUpdate>(
-      channel,
-      (update) => {
-        queue.push(update);
-        resolveWait?.();
-        resolveWait = null;
-      },
-    );
-    try {
-      while (true) {
-        const update = queue.shift();
-        if (update) {
-          yield { event: 'status', data: update };
-          if (update.status === 'ready' || update.status === 'failed') return;
-        } else {
-          await new Promise<void>((resolve) => {
-            resolveWait = resolve;
-          });
-        }
-      }
-    } finally {
-      unsubscribe();
-    }
+    await this.pubSub.publish(pubSubChannel(PROJECT_CHANNEL, projectId), {
+      event: 'ready-doc-count',
+      data: { count: readyResult[0]?.count ?? 0 },
+    } satisfies ProjectEvent);
   }
 }

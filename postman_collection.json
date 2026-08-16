@@ -823,27 +823,27 @@
           }
         },
         {
-          "name": "Stream Document Status (SSE)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{jwt_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/documents/{{document_id}}/events",
-              "host": ["{{base_url}}"],
-              "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "documents", "{{document_id}}", "events"]
-            },
-            "description": "SSE stream of document status updates via Redis pub/sub. Emits `event: status` frames with `{ documentId, status, chunkCount? }`. The stream first emits the doc's current status, then subscribes for transitions (`processing` → `ready`/`failed`); it closes after a terminal `ready`/`failed` event. Postman renders the streamed frames as the response body."
-          }
+"name": "Stream Project Document Status (SSE)",
+            "request": {
+              "auth": {
+                "type": "bearer",
+                "bearer": [
+                  {
+                    "key": "token",
+                    "value": "{{jwt_token}}",
+                    "type": "string"
+                  }
+                ]
+              },
+              "method": "GET",
+              "header": [],
+              "url": {
+                "raw": "{{base_url}}/organizations/{{organization_id}}/projects/{{project_id}}/events",
+                "host": ["{{base_url}}"],
+                "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "events"]
+              },
+              "description": "SSE stream of project updates via Redis pub/sub on channel `project:<projectId>`. Emits `event: ready-doc-count` with `{ count }` immediately on connect (current number of `ready` documents), then relays pubSub `{ event, data }` payloads verbatim — currently `event: document-status` with `{ documentId, status, chunkCount?, readyDocumentCount }` (`processing` → `ready`/`failed`). `readyDocumentCount` is a count query result on `ready`/`failed` transitions and `null` otherwise; API-side document removal republishes `ready-doc-count` with the post-delete count. The stream stays open until the client disconnects."
+            }
         },
         {
           "name": "Delete Document",

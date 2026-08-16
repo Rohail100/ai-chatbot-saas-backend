@@ -6,10 +6,12 @@ import {
   Delete,
   Body,
   Param,
+  Res,
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { JwtAuthGuard, CurrentUser } from '@app/common';
+import type { Response } from 'express';
+import { JwtAuthGuard, CurrentUser, initSse, relaySse } from '@app/common';
 import { ProjectsService } from './projects.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -34,6 +36,25 @@ export class ProjectsController {
     @Body() dto: CreateProjectDto,
   ) {
     return this.projects.create(orgId, user.sub, dto);
+  }
+
+  @Get(':id/events')
+  async events(
+    @Param('orgId', ParseUUIDPipe) orgId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { sub: string },
+    @Res() res: Response,
+  ) {
+    const controller = new AbortController();
+    res.on('close', () => controller.abort());
+    const stream = await this.projects.projectUpdateStream(
+      orgId,
+      id,
+      user.sub,
+      controller.signal,
+    );
+    initSse(res);
+    await relaySse(res, stream);
   }
 
   @Get(':id')

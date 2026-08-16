@@ -15,12 +15,20 @@ import {
 import { OrganizationsService } from '../organizations/organizations.service';
 import type { CreateProjectDto } from './dto/create-project.dto';
 import type { UpdateProjectDto } from './dto/update-project.dto';
+import {
+  RedisPubSubService,
+  pubSubChannel,
+  PROJECT_CHANNEL,
+  type ProjectEvent,
+  type SseFrame,
+} from '@app/common';
 
 @Injectable()
 export class ProjectsService {
   constructor(
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly orgs: OrganizationsService,
+    private readonly pubSub: RedisPubSubService,
   ) {}
 
   async list(orgId: string, userId: string) {
@@ -123,5 +131,73 @@ export class ProjectsService {
       )
       .returning({ id: projects.id });
     if (result.length === 0) throw new NotFoundException('Project not found');
+  }
+
+  async projectUpdateStream(
+    orgId: string,
+    projectId: string,
+    userId: string,
+    signal: AbortSignal,
+  ): Promise<AsyncGenerator<SseFrame>> {
+    await this.orgs.verifyMembership(orgId, userId);
+
+    return this.streamProjectUpdates(orgId, projectId, signal);
+  }
+
+  private async *streamProjectUpdates(
+    orgId: string,
+    projectId: string,
+    signal: AbortSignal,
+  ): AsyncGenerator<SseFrame> {
+    const channel = pubSubChannel(PROJECT_CHANNEL, projectId);
+    const queue: ProjectEvent[] = [];
+    let resolveWait: (() => void) | null = null;
+    const unsubscribe = this.pubSub.subscribe<ProjectEvent>(
+      channel,
+      (update) => {
+        queue.push(update);
+        resolveWait?.();
+        resolveWait = null;
+      },
+    );
+
+    const abort = new Promise<void>((resolve) => {
+      signal.addEventListener('abort', () => resolve(), { once: true });
+    });
+
+    try {
+      const [readyResult] = await Promise.all([
+        this.db
+          .select({ count: count() })
+          .from(documents)
+          .where(
+            and(
+              eq(documents.organization_id, orgId),
+              eq(documents.project_id, projectId),
+              eq(documents.status, 'ready'),
+            ),
+          ),
+      ]);
+      yield {
+        event: 'ready-doc-count',
+        data: { count: readyResult[0]?.count ?? 0 },
+      };
+      while (true) {
+        const update = queue.shift();
+        if (!update) {
+          await Promise.race([
+            new Promise<void>((resolve) => {
+              resolveWait = resolve;
+            }),
+            abort,
+          ]);
+          if (signal.aborted) return;
+          continue;
+        }
+        yield { event: update.event, data: update.data };
+      }
+    } finally {
+      unsubscribe();
+    }
   }
 }
