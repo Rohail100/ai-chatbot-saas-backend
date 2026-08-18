@@ -5,7 +5,7 @@ import { Queue, QueueEvents } from 'bullmq';
 import { randomUUID } from 'node:crypto';
 import { eq, and, count, asc, desc, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
-import { conversations, messages } from '@app/database/schema';
+import { conversations, messages, documents } from '@app/database/schema';
 import { LlmService as AiLlmService } from '@app/ai';
 import {
   RETRIEVAL_QUEUE,
@@ -127,6 +127,25 @@ export class ChatService {
     content: string,
   ): AsyncGenerator<SseEvent> {
     await this.requireConversation(orgId, projectId, conversationId);
+
+    const [ready] = await this.db
+      .select({ id: documents.id })
+      .from(documents)
+      .where(
+        and(eq(documents.project_id, projectId), eq(documents.status, 'ready')),
+      )
+      .limit(1);
+
+    if (!ready) {
+      yield {
+        event: 'error',
+        data: {
+          message:
+            'This project has no ready documents yet. Add and process at least one document in the Knowledge Base before chatting.',
+        },
+      };
+      return;
+    }
 
     await this.db.insert(messages).values({
       conversation_id: conversationId,

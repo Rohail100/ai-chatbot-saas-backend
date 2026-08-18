@@ -10,7 +10,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { randomUUID } from 'node:crypto';
 import { eq, and, count } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDb } from '@app/database';
+import { DRIZZLE, countReadyDocuments, type DrizzleDb } from '@app/database';
 import { documents } from '@app/database/schema';
 import { StorageService } from '@app/storage';
 import { INGESTION_QUEUE, type IngestionJobData } from '@app/queue';
@@ -250,21 +250,11 @@ export class DocumentsService {
     await this.storage.delete(doc.storage_key);
     await this.db.delete(documents).where(eq(documents.id, documentId));
 
-    const [readyResult] = await Promise.all([
-      this.db
-        .select({ count: count() })
-        .from(documents)
-        .where(
-          and(
-            eq(documents.project_id, projectId),
-            eq(documents.status, 'ready'),
-          ),
-        ),
-    ]);
+    const readyDocumentCount = await countReadyDocuments(this.db, projectId);
 
     await this.pubSub.publish(pubSubChannel(PROJECT_CHANNEL, projectId), {
       event: 'ready-doc-count',
-      data: { count: readyResult[0]?.count ?? 0 },
+      data: { count: readyDocumentCount },
     } satisfies ProjectEvent);
   }
 }

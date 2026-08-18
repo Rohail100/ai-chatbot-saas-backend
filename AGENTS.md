@@ -49,7 +49,7 @@ apps/
         ├── retrieval.processor.ts
         └── document-status.listener.ts
 libs/
-├── database/               # Drizzle schemas + client (@app/database)
+├── database/               # Drizzle schemas + client (@app/database); shared queries (countReadyDocuments)
 ├── queue/                  # BullMQ config + job types (@app/queue)
 ├── ai/                     # Local embeddings + OpenRouter chat (@app/ai)
 │   └── src/                #   llm.service.ts, embedding.service.ts, chat.types.ts
@@ -200,6 +200,8 @@ Chat is **project-scoped**: documents are ingested per project, so retrieval sea
 **Dashboard face (JWT auth)**: `organizations/:orgId/projects/:projectId/conversations`
 - `POST /` `{ sessionId? }` create · `GET /` list (paged, with message counts) · `GET /:id` detail + messages · `POST /:id/messages` SSE · `DELETE /:id` (admin)
 
+Both message-SSE endpoints share `ChatService.streamMessage`, which guards on the project's ready-document count: if the project has **zero `ready` documents**, it yields a single `error` SSE event (no `sources`/`token`/`done`) and returns without persisting anything — the count is read via `countReadyDocuments` (`libs/database`).
+
 **Project widget (appearance config, JWT)**:
 - `PATCH /organizations/:orgId/projects/:id` with `{ widget }` — replaces `projects.widget` wholesale; any falsy value (`''`, `null`, …) in the object is rejected with a 400
 - `projects.widget` stores a **complete** config: `DEFAULT_WIDGET_CONFIG` (title, subtitle, primaryColor, position, launcherText, placeholder, size) is applied as the column default at schema level (`libs/database/src/schema/widget-config.ts`) and set on project create — no merge at read time
@@ -220,13 +222,14 @@ OpenRouter is consumed as a hosted HTTP endpoint (not local inference), so the A
 Each event is written as `event: <sources|token|done|error>\n` + `data: {json}\n\n`. `sources` fires before tokens (retrieved chunks); `done` carries `{ messageId, conversationId }` after the assistant row is persisted.
 
 ### Status lifecycle
-`conversations`/`messages` have no status column — a message stream's terminal state is `done` (row persisted with content + sources) or `error` (row left with empty content).
+`conversations`/`messages` have no status column — a message stream's terminal state is `done` (row persisted with content + sources) or `error`. An `error` can arrive as the first and only event when the project has zero `ready` documents (`streamMessage` guard) — nothing is persisted in that case. For a retrieval/LLM failure mid-stream, the assistant row is left with empty content.
 
 ### Env vars
 | Var | Used by | Purpose |
 |---|---|---|
 | `RETRIEVAL_TOP_K` | Worker | Number of chunks to retrieve (default 5) |
 | `CHAT_HISTORY_MESSAGES` | API | Recent messages included in the LLM prompt (default 10) |
+| `EMBEDDING_BATCH_SIZE` | Worker | Chunks embedded per `@huggingface/transformers` batch (default 1) |
 
 ## Signed Uploads
 
@@ -296,6 +299,8 @@ Two guards prevent double-ingestion:
 |---|---|
 | `docker-compose.yml` | Shared infra (postgres:16-pgvector, redis:7) |
 | `docker-compose.prod.yml` | Prod — built `api` and `worker` Docker images |
+
+The `api`/`worker` images build on `node:24.11.1-slim` (Debian-based, not Alpine) — required for the native bindings used by `@huggingface/transformers`.
 
 Commands:
 - Dev: `docker compose up` (infra only, apps run via `npm run start:*:dev`)

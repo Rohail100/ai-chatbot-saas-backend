@@ -4,8 +4,8 @@ import {
   QueueEventsListener,
   OnQueueEvent,
 } from '@nestjs/bullmq';
-import { eq, and, count } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDb } from '@app/database';
+import { eq } from 'drizzle-orm';
+import { DRIZZLE, countReadyDocuments, type DrizzleDb } from '@app/database';
 import { documents } from '@app/database/schema';
 import { INGESTION_QUEUE, EMBEDDING_QUEUE } from '@app/queue';
 import {
@@ -16,21 +16,6 @@ import {
   type DocumentStatusUpdate,
   type ProjectEvent,
 } from '@app/common';
-
-async function countReadyDocuments(
-  db: DrizzleDb,
-  projectId: string,
-): Promise<number> {
-  const [result] = await Promise.all([
-    db
-      .select({ count: count() })
-      .from(documents)
-      .where(
-        and(eq(documents.project_id, projectId), eq(documents.status, 'ready')),
-      ),
-  ]);
-  return result[0]?.count ?? 0;
-}
 
 @QueueEventsListener(INGESTION_QUEUE)
 export class IngestionStatusListener extends QueueEventsHost {
@@ -106,7 +91,8 @@ export class IngestionStatusListener extends QueueEventsHost {
       status,
     };
     if (chunkCount != null) update.chunkCount = chunkCount;
-    if (readyDocumentCount != null) update.readyDocumentCount = readyDocumentCount; 
+    if (readyDocumentCount != null)
+      update.readyDocumentCount = readyDocumentCount;
     await this.pubSub.publish(pubSubChannel(PROJECT_CHANNEL, projectId), {
       event: 'document-status',
       data: update,

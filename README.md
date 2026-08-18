@@ -53,7 +53,7 @@ npm run start:worker:dev        # BullMQ worker
 ```
 apps/api/          — HTTP API (NestJS)
 apps/worker/       — BullMQ worker (NestJS, no HTTP)
-libs/database/     — Drizzle schemas + client (@app/database)
+libs/database/     — Drizzle schemas + client; shared queries (countReadyDocuments) (@app/database)
 libs/queue/        — BullMQ config + job types (@app/queue)
 libs/ai/           — OpenRouter client + local embeddings (@app/ai)
 libs/storage/      — R2 client (@app/storage)
@@ -88,6 +88,8 @@ API keys are **project-scoped**: `POST /auth/api-keys` requires a `projectId`, a
 
 **Conversations dashboard face (JWT):** `organizations/:orgId/projects/:projectId/conversations`
 - `POST /` create · `GET /` list (paged, with message counts) · `GET /:id` detail + messages · `GET /:id/messages` · `POST /:id/messages` → SSE stream · `DELETE /:id` (admin)
+
+Both message-SSE endpoints guard on the project's `ready`-document count (`countReadyDocuments`): if zero, they emit a single `error` SSE event and persist nothing.
 
 ## Multi-Tenancy
 

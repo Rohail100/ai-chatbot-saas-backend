@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { eq, and, sql, count } from 'drizzle-orm';
-import { DRIZZLE, type DrizzleDb } from '@app/database';
+import { DRIZZLE, countReadyDocuments, type DrizzleDb } from '@app/database';
 import {
   projects,
   documents,
@@ -166,21 +166,10 @@ export class ProjectsService {
     });
 
     try {
-      const [readyResult] = await Promise.all([
-        this.db
-          .select({ count: count() })
-          .from(documents)
-          .where(
-            and(
-              eq(documents.organization_id, orgId),
-              eq(documents.project_id, projectId),
-              eq(documents.status, 'ready'),
-            ),
-          ),
-      ]);
+      const readyDocumentCount = await countReadyDocuments(this.db, projectId);
       yield {
         event: 'ready-doc-count',
-        data: { count: readyResult[0]?.count ?? 0 },
+        data: { count: readyDocumentCount },
       };
       while (true) {
         const update = queue.shift();

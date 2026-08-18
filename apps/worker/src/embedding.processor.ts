@@ -1,13 +1,12 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, Inject } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Job } from 'bullmq';
 import { eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDb } from '@app/database';
 import { chunks } from '@app/database/schema';
 import { EmbeddingService } from '@app/ai';
 import { EMBEDDING_QUEUE, type EmbeddingJobData } from '@app/queue';
-
-const BATCH_SIZE = 32;
 
 @Processor(EMBEDDING_QUEUE)
 export class EmbeddingProcessor extends WorkerHost {
@@ -16,12 +15,14 @@ export class EmbeddingProcessor extends WorkerHost {
   constructor(
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly embedder: EmbeddingService,
+    private readonly config: ConfigService,
   ) {
     super();
   }
 
   async process(job: Job<EmbeddingJobData>): Promise<void> {
     const { documentId } = job.data;
+    const batchSize = Number(this.config.get('EMBEDDING_BATCH_SIZE', '1'));
     const t0 = performance.now();
     this.logger.log(`Processing embeddings for document ${documentId}`);
 
@@ -33,11 +34,11 @@ export class EmbeddingProcessor extends WorkerHost {
 
       const total = rows.length;
 
-      for (let i = 0; i < total; i += BATCH_SIZE) {
+      for (let i = 0; i < total; i += batchSize) {
         const tb = performance.now();
-        await this.embedBatch(rows.slice(i, i + BATCH_SIZE));
+        await this.embedBatch(rows.slice(i, i + batchSize));
         this.logger.debug(
-          `Document ${documentId}: batch ${Math.min(i + BATCH_SIZE, total)}/${total} done in ${Math.round(performance.now() - tb)}ms`,
+          `Document ${documentId}: batch ${Math.min(i + batchSize, total)}/${total} done in ${Math.round(performance.now() - tb)}ms`,
         );
       }
 

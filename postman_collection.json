@@ -1116,7 +1116,7 @@
               "host": ["{{base_url}}"],
               "path": ["organizations", "{{organization_id}}", "projects", "{{project_id}}", "conversations", "{{conversation_id}}", "messages"]
             },
-            "description": "Streams SSE events (sources → token → done). Requires an uploaded 'ready' document in the project."
+            "description": "Streams SSE events (sources → token → done). If the project has zero 'ready' documents, emits a single error event and persists nothing."
           }
         },
         {
@@ -1201,7 +1201,7 @@
               "host": ["{{base_url}}"],
               "path": ["chat", "conversations", "{{widget_conversation_id}}", "messages"]
             },
-            "description": "Widget face SSE stream."
+            "description": "Widget face SSE stream. Emits a single error event (nothing persisted) if the project has zero 'ready' documents."
           }
         },
         {
