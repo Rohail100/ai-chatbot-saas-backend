@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@app/config';
+import { ConfigModule, workerConfigValidationSchema } from '@app/config';
 import { DatabaseModule } from '@app/database';
 import { QueueModule } from '@app/queue';
-import { AiModule } from '@app/ai';
+import { EmbeddingService } from '@app/ai';
 import { StorageModule } from '@app/storage';
 import { CommonModule } from '@app/common';
 import { IngestionProcessor } from './ingestion.processor';
@@ -15,14 +15,14 @@ import {
 
 @Module({
   imports: [
-    ConfigModule,
+    ConfigModule.forRoot({ validationSchema: workerConfigValidationSchema }),
     DatabaseModule,
     QueueModule,
-    AiModule,
     StorageModule,
     CommonModule,
   ],
   providers: [
+    EmbeddingService,
     IngestionProcessor,
     EmbeddingProcessor,
     RetrievalProcessor,

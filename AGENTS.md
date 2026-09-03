@@ -54,7 +54,7 @@ libs/
 ├── ai/                     # Local embeddings + OpenRouter chat (@app/ai)
 │   └── src/                #   llm.service.ts, embedding.service.ts, chat.types.ts
 ├── storage/                # R2 client (@app/storage)
-├── config/                 # @nestjs/config, env validation (@app/config)
+├── config/                 # @nestjs/config, env validation (@app/config); per-app validation (API vs Worker)
 └── common/                 # CryptoService, guards, decorators, DTOs (@app/common)
 ```
 

@@ -17,7 +17,7 @@ import { WidgetModule } from './widget/widget.module';
 @Module({
   imports: [
     DatabaseModule,
-    ConfigModule,
+    ConfigModule.forRoot(),
     CommonModule,
     AuthModule,
     UsersModule,
